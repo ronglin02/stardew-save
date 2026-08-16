@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<SaveGame xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <gameVersion>1.6.15</gameVersion><gameVersionLabel>test-build</gameVersionLabel>
+  <uniqueIDForThisGame>123456789</uniqueIDForThisGame><whichFarm>MeadowlandsFarm</whichFarm>
+  <year>3</year><currentSeason>fall</currentSeason><dayOfMonth>17</dayOfMonth><timeOfDay>1340</timeOfDay>
+  <isRaining>true</isRaining><dailyLuck>0.075</dailyLuck><goldenWalnutsFound>87</goldenWalnutsFound><goldenWalnuts>12</goldenWalnuts>
+  <perfectionWaivers>2</perfectionWaivers><timesFedRaccoons>4</timesFedRaccoons>
+  <samBandName>测试乐队</samBandName><elliottBookName>Python 与鹈鹕镇</elliottBookName><lostBooksFound>19</lostBooksFound>
+  <miniShippingBinsObtained>2</miniShippingBinsObtained><mineShrineActivated>true</mineShrineActivated><skullShrineActivated>false</skullShrineActivated>
+  <goldenCoconutCracked>true</goldenCoconutCracked><parrotPlatformsUnlocked>true</parrotPlatformsUnlocked><farmPerfect>false</farmPerfect>
+  <mine_lowestLevelReached>120</mine_lowestLevelReached><minesDifficulty>1</minesDifficulty><skullCavesDifficulty>1</skullCavesDifficulty><treasureTotemsUsed>3</treasureTotemsUsed>
+  <locationWeather><item><key><string>Island</string></key><value><LocationWeather><isRaining>true</isRaining><isLightning>false</isLightning><weatherForTomorrow>2</weatherForTomorrow></LocationWeather></value></item></locationWeather>
+  <options><musicVolumeLevel>0.75</musicVolumeLevel><soundVolumeLevel>0.5</soundVolumeLevel><showPortraits>true</showPortraits></options>
+  <worldStateIDs><string>forestStumpFixed</string></worldStateIDs><collectedNutTracker><string>TreeNut</string></collectedNutTracker>
+  <player>
+    <name>测试农夫</name><farmName>青山</farmName><UniqueMultiplayerID>111222333</UniqueMultiplayerID><isMale>true</isMale>
+    <favoriteThing>Python</favoriteThing><spouse>Leah</spouse><homeLocation>FarmHouse</homeLocation><horseName>闪电</horseName>
+    <Gender>Male</Gender><Position><X>640</X><Y>1280</Y></Position><FacingDirection>2</FacingDirection><Speed>5</Speed><CurrentEmote>16</CurrentEmote><isEmoting>true</isEmoting>
+    <shirt>101</shirt><hair>22</hair><skin>3</skin><shoes>2</shoes><accessory>8</accessory><facialHair>-1</facialHair><pants>5</pants><isCustomized>true</isCustomized>
+    <lastSleepLocation>FarmHouse</lastSleepLocation><lastSleepPoint><X>9</X><Y>9</Y></lastSleepPoint><timeWentToBed>2430</timeWentToBed><daysMarried>140</daysMarried>
+    <caveChoice>2</caveChoice><maxItems>36</maxItems><trashCanLevel>4</trashCanLevel><daysLeftForToolUpgrade>2</daysLeftForToolUpgrade><timesReachedMineBottom>3</timesReachedMineBottom>
+    <songsHeard><string>spring1</string><string>VolcanoMines</string></songsHeard><locationsVisited><string>Farm</string><string>IslandWest</string></locationsVisited><mailbox><string>robinWell</string></mailbox>
+    <millisecondsPlayed>366100000</millisecondsPlayed><useSeparateWallets>true</useSeparateWallets>
+    <money>123456</money><totalMoneyEarned>3456789</totalMoneyEarned><health>155</health><maxHealth>155</maxHealth>
+    <stamina>472.5</stamina><maxStamina>474</maxStamina><deepestMineLevel>145</deepestMineLevel><houseUpgradeLevel>3</houseUpgradeLevel>
+    <farmingLevel>10</farmingLevel><fishingLevel>9</fishingLevel><foragingLevel>10</foragingLevel><miningLevel>10</miningLevel><combatLevel>8</combatLevel><luckLevel>0</luckLevel>
+    <experiencePoints><int>16000</int><int>12000</int><int>15000</int><int>20000</int><int>8000</int><int>0</int></experiencePoints>
+    <professions><int>1</int><int>4</int></professions>
+    <stats><Values>
+      <item><key><string>daysPlayed</string></key><value><UnsignedInt>241</UnsignedInt></value></item>
+      <item><key><string>monstersKilled</string></key><value><UnsignedInt>1432</UnsignedInt></value></item>
+      <item><key><string>MasteryExp</string></key><value><UnsignedInt>28000</UnsignedInt></value></item>
+      <item><key><string>mastery_0</string></key><value><UnsignedInt>1</UnsignedInt></value></item>
+      <item><key><string>Book_Artifact</string></key><value><UnsignedInt>1</UnsignedInt></value></item>
+    </Values><specificMonstersKilled>
+      <item><key><string>Green Slime</string></key><value><int>1005</int></value></item>
+      <item><key><string>Modded Beast</string></key><value><int>7</int></value></item>
+    </specificMonstersKilled></stats>
+    <mailReceived><string>CF_Fair</string><string>CF_Mines</string><string>CF_Spouse</string><string>Island_Turtle</string></mailReceived>
+    <eventsSeen><int>100</int><int>2120303</int></eventsSeen><achievements><int>0</int><int>24</int></achievements>
+    <items><Item xsi:type="Object"><itemId>(O)24</itemId><name>Parsnip</name><stack>42</stack><quality>2</quality><category>-75</category></Item><Item xsi:type="MeleeWeapon"><itemId>(W)4</itemId><name>Galaxy Sword</name><stack>1</stack><minDamage>60</minDamage><maxDamage>80</maxDamage><speed>4</speed><addedDefense>2</addedDefense><critChance>0.04</critChance><critMultiplier>3</critMultiplier><upgradeLevel>2</upgradeLevel><attachments xsi:type="Object"><itemId>(O)74</itemId><name>Prismatic Shard</name><stack>1</stack></attachments><enchantments xsi:type="RubyEnchantment"><level>1</level></enchantments></Item><Item xsi:nil="true" /></items>
+    <leftRing xsi:type="Ring"><itemId>527</itemId><name>Iridium Band</name><stack>1</stack></leftRing>
+    <shirtItem xsi:type="Clothing"><itemId>(S)101</itemId><name>测试上衣</name><stack>1</stack><price>500</price><clothesType>SHIRT</clothesType><dyeable>true</dyeable><isPrismatic>false</isPrismatic><clothesColor><R>20</R><G>40</G><B>60</B><A>255</A></clothesColor></shirtItem>
+    <friendshipData><item><key><string>Leah</string></key><value><Friendship><Points>3500</Points><GiftsThisWeek>1</GiftsThisWeek><TalkedToToday>true</TalkedToToday><Status>Married</Status></Friendship></value></item></friendshipData>
+    <cookingRecipes><item><key><string>Fried Egg</string></key><value><int>0</int></value></item><item><key><string>Cookies</string></key><value><int>0</int></value></item></cookingRecipes>
+    <recipesCooked><item><key><string>(O)194</string></key><value><int>3</int></value></item><item><key><string>223</string></key><value><int>1</int></value></item></recipesCooked>
+    <craftingRecipes><item><key><string>Cherry Bomb</string></key><value><int>5</int></value></item><item><key><string>Wood Fence</string></key><value><int>0</int></value></item></craftingRecipes>
+    <fishCaught><item><key><string>(O)145</string></key><value><ArrayOfInt><int>12</int><int>31</int></ArrayOfInt></value></item><item><key><string>Goby</string></key><value><ArrayOfInt><int>2</int><int>16</int></ArrayOfInt></value></item></fishCaught>
+    <basicShipped><item><key><string>(O)24</string></key><value><int>320</int></value></item></basicShipped>
+    <archaeologyFound><item><key><int>96</int></key><value><ArrayOfInt><int>2</int></ArrayOfInt></value></item></archaeologyFound>
+    <mineralsFound><item><key><int>60</int></key><value><int>5</int></value></item></mineralsFound>
+    <questLog><Quest xsi:type="ItemDeliveryQuest"><id>10</id><questTitle>需要防风草</questTitle><currentObjective>交给刘易斯</currentObjective><completed>false</completed><dailyQuest>true</dailyQuest><daysLeft>1</daysLeft><moneyReward>300</moneyReward></Quest></questLog>
+    <secretNotesSeen><int>1</int><int>3</int><int>1001</int></secretNotesSeen>
+    <chestConsumedLevels><item><key><int>100</int></key><value><boolean>true</boolean></value></item></chestConsumedLevels>
+    <modData><item><key><string>example.mod/key</string></key><value><string>enabled</string></value></item></modData>
+  </player>
+  <farmhands><Farmer><name>联机伙伴</name><farmName>青山</farmName><UniqueMultiplayerID>999888777</UniqueMultiplayerID><userID>abc</userID>
+    <money>5000</money><totalMoneyEarned>456789</totalMoneyEarned><maxStamina>270</maxStamina><deepestMineLevel>80</deepestMineLevel>
+    <farmingLevel>5</farmingLevel><fishingLevel>5</fishingLevel><foragingLevel>5</foragingLevel><miningLevel>5</miningLevel><combatLevel>5</combatLevel><luckLevel>0</luckLevel>
+    <experiencePoints><int>3000</int><int>3000</int><int>3000</int><int>3000</int><int>3000</int><int>0</int></experiencePoints>
+    <stats><Values /><specificMonstersKilled /></stats><items /><mailReceived /><eventsSeen /><achievements /><professions />
+    <friendshipData /><cookingRecipes /><recipesCooked /><craftingRecipes /><fishCaught /><basicShipped /><archaeologyFound /><mineralsFound /><questLog />
+  </Farmer></farmhands>
+  <completedSpecialOrders><string>Caroline</string></completedSpecialOrders>
+  <availableSpecialOrders><SpecialOrder><questKey>TestOrder</questKey><questName>测试特别订单</questName><questDescription>收集并投递防风草。</questDescription><requester>Lewis</requester><orderType>Qi</orderType><dueDate>28</dueDate><duration>Week</duration><questState>InProgress</questState><readyForRemoval>false</readyForRemoval>
+    <participantsIDs><long>111222333</long></participantsIDs>
+    <objectives xsi:type="CollectObjective"><currentCount>4</currentCount><maxCount>10</maxCount><description>收集防风草</description><failOnCompletion>false</failOnCompletion><acceptableContextTagSets>id_o_24</acceptableContextTagSets></objectives>
+    <objectives xsi:type="DonateObjective"><currentCount>2</currentCount><maxCount>10</maxCount><description>投入镇长冰箱</description><dropBox>LewisFridge</dropBox><dropBoxGameLocation>ManorHouse</dropBoxGameLocation><minimumCapacity>10</minimumCapacity><confirmed>false</confirmed></objectives>
+    <rewards xsi:type="MoneyReward"><amount><int>2500</int></amount><multiplier><float>1</float></multiplier></rewards>
+  </SpecialOrder></availableSpecialOrders>
+  <bundles><item><key><int>0</int></key><value><ArrayOfBoolean><boolean>true</boolean><boolean>false</boolean></ArrayOfBoolean></value></item></bundles>
+  <locations>
+    <GameLocation xsi:type="Farm"><name>Farm</name><isOutdoors>true</isOutdoors><grandpaScore>3</grandpaScore>
+      <objects>
+        <item><key><Vector2><X>10</X><Y>20</Y></Vector2></key><value><Object xsi:type="Chest"><itemId>130</itemId><name>Chest</name><stack>1</stack><items><Item xsi:type="Object"><itemId>388</itemId><name>Wood</name><stack>999</stack></Item></items></Object></value></item>
+        <item><key><Vector2><X>11</X><Y>20</Y></Vector2></key><value><Object><itemId>(BC)12</itemId><name>Keg</name><stack>1</stack><owner>111222333</owner><bigCraftable>true</bigCraftable><readyForHarvest>false</readyForHarvest><minutesUntilReady>120</minutesUntilReady><isOn>true</isOn><heldObject xsi:type="Object"><itemId>(O)348</itemId><name>Wine</name><stack>1</stack><quality>2</quality><price>400</price></heldObject></Object></value></item>
+      </objects>
+      <terrainFeatures><item><key><Vector2><X>1</X><Y>1</Y></Vector2></key><value><TerrainFeature xsi:type="HoeDirt"><state>1</state><fertilizer>(O)919</fertilizer><crop><phaseDays><int>1</int><int>2</int></phaseDays><currentPhase>1</currentPhase><dayOfCurrentPhase>1</dayOfCurrentPhase><fullyGrown>false</fullyGrown><dead>false</dead><indexOfHarvest>24</indexOfHarvest></crop></TerrainFeature></value></item><item><key><Vector2><X>4</X><Y>5</Y></Vector2></key><value><TerrainFeature xsi:type="Tree"><treeType>3</treeType><growthStage>5</growthStage><hasSeed>true</hasSeed><stump>false</stump><tapped>false</tapped><health>10</health><fertilized>true</fertilized></TerrainFeature></value></item></terrainFeatures>
+      <resourceClumps><ResourceClump><parentSheetIndex>600</parentSheetIndex><width>2</width><height>2</height><health>10</health><tile><X>7</X><Y>8</Y></tile></ResourceClump></resourceClumps>
+      <buildings><Building><id><Guid>barn-guid</Guid></id><buildingType>Deluxe Barn</buildingType><tileX>20</tileX><tileY>12</tileY><tilesWide>7</tilesWide><tilesHigh>4</tilesHigh><hayCapacity>240</hayCapacity><currentOccupants>1</currentOccupants><maxOccupants>12</maxOccupants><animalDoorOpen>true</animalDoorOpen><indoors><name>AnimalHouse</name><Animals><FarmAnimal><myID>555</myID><ownerID>111222333</ownerID><name>小猪</name><type>Pig</type><age>80</age><friendshipTowardFarmer>850</friendshipTowardFarmer><happiness>220</happiness><fullness>255</fullness><currentProduce>430</currentProduce><wasPet>true</wasPet><wasAutoPet>false</wasAutoPet><price>16000</price></FarmAnimal></Animals></indoors></Building><Building xsi:type="PetBowl"><id><Guid>bowl-guid</Guid></id><buildingType>Pet Bowl</buildingType><tileX>5</tileX><tileY>6</tileY><watered>true</watered><petGuid>pet-guid</petGuid></Building><Building xsi:type="FishPond"><id><Guid>pond-guid</Guid></id><buildingType>Fish Pond</buildingType><tileX>30</tileX><tileY>20</tileY><currentOccupants>5</currentOccupants><maxOccupants>10</maxOccupants><fishType>(O)145</fishType><lastUnlockedPopulationGate>5</lastUnlockedPopulationGate><hasCompletedRequest>true</hasCompletedRequest><neededItem xsi:type="Object"><itemId>(O)388</itemId><name>Wood</name><stack>10</stack></neededItem><output xsi:type="Object"><itemId>(O)812</itemId><name>Roe</name><stack>2</stack></output></Building></buildings>
+      <Characters><NPC xsi:type="NPC"><name>Leah</name><datable>true</datable></NPC><NPC xsi:type="Pet"><name>麻薯</name><petType>Cat</petType><friendshipTowardFarmer>800</friendshipTowardFarmer></NPC></Characters>
+    </GameLocation>
+    <GameLocation xsi:type="LibraryMuseum"><name>ArchaeologyHouse</name><museumPieces>
+      <item><key><Vector2><X>1</X><Y>1</Y></Vector2></key><value><int>96</int></value></item>
+      <item><key><Vector2><X>2</X><Y>1</Y></Vector2></key><value><int>60</int></value></item>
+    </museumPieces></GameLocation>
+  </locations>
+</SaveGame>
