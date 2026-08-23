@@ -1,0 +1,948 @@
+/* MouseyPounds predictor styles; Chinese adaptation by sizau; local responsive additions. */
+
+
+
+.tab-panel > h3 {
+	margin: 8px 0 4px;
+} 
+#footer {
+	padding-right: 12px;
+}
+#input-container { display: none; }
+#output-container { 
+	display: none;
+	min-height: 750px;
+}
+#progress-container { display: none; }
+.initial_hide { display: none; }
+.error {
+	font-weight: bold;
+	font-size: 150%;
+	color: #ff0000;
+}
+.path {
+	font-family: 'Roboto Mono', 'Menlo', 'Consolas', 'Liberation Mono', 'Courier New', 'Noto Sans SC', monospace;
+    padding: 0px 4px;
+    word-wrap: break-word;
+}
+#footer {
+	text-align: center;
+}
+.ach,.warn,.note,.book, em {
+	/* font-style: italic; */
+	font-weight: 650;
+	font-style: normal;
+}
+.pts, .strong {
+	font-weight: bold;
+}
+.none {
+	/* font-style: italic; */
+	font-weight: 600;
+	opacity: 0.5;
+}
+.ach_yes,.ms_yes,.pt_yes {
+	color: #004000;
+}
+.ach_yes:before,.ms_yes:before {
+	content: "\2714 ";
+	margin-right: 3px;
+}
+.ach_no,.ms_no,.pt_no {
+	color: #c00000;
+}
+.ach_no:before,.ms_no:before {
+	content: "\2718 ";
+	margin-right: 3px;
+}
+.ach_list {
+	list-style: none;
+	padding-left: 50px;
+	margin-top: 0px;
+	margin-bottom: 4px;
+	text-indent: -15px;
+}
+.result:before {
+	content: "\25c8 ";
+	margin-right: 3px;
+}
+.result {
+	padding-left: 15px;
+}
+.need:before,.warn:before {
+	content: "! ";
+	font-weight: bold;
+	margin-right: 3px;
+}
+.need {
+	margin-left: 38px;
+}
+.need > ul {
+	margin-left: 48px;
+	margin-top: 0px;
+}
+.need > ol {
+	margin-left: 48px;
+	margin-top: 0px;
+}
+#TOC {
+	position: fixed;
+	right: 0;
+	top: 0;
+	padding: 0;
+	max-height: 90%;
+	max-width: 200px;
+	overflow: auto;
+	background-color: #eecc99;
+	box-shadow: -2px 2px 25px #603000;
+}
+#TOC, #TOC-details {
+	display:none;
+}
+#TOC:hover #TOC-details {
+	display:block;
+}
+#TOC > h1, #TOC li a {
+	padding: 5px 10px;
+	display: block;
+}
+#TOC > h1 {
+	margin: 0;
+	font-size: 18px;
+	line-height: 24px;
+	background-color: #804000;
+	color: #eecc99;
+}
+#TOC ul {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+#TOC li a {
+	color: #60300;
+	text-decoration: none;
+}
+#TOC li a:hover {
+	background-color: #ffe0b0;
+}
+#tabset-div {
+	padding: 15px;
+}
+.tabset > input[type="radio"] {
+	position: absolute;
+	left: -200vw;
+}
+.tabset .tab-panel {
+	display: none;
+}
+/* This needs new entries every time we add a new tab */
+.tabset > input:first-child:checked ~ .tab-panels > .tab-panel:first-child,
+.tabset > input:nth-child(3):checked ~ .tab-panels > .tab-panel:nth-child(2),
+.tabset > input:nth-child(5):checked ~ .tab-panels > .tab-panel:nth-child(3),
+.tabset > input:nth-child(7):checked ~ .tab-panels > .tab-panel:nth-child(4),
+.tabset > input:nth-child(9):checked ~ .tab-panels > .tab-panel:nth-child(5),
+.tabset > input:nth-child(11):checked ~ .tab-panels > .tab-panel:nth-child(6),
+.tabset > input:nth-child(13):checked ~ .tab-panels > .tab-panel:nth-child(7),
+.tabset > input:nth-child(15):checked ~ .tab-panels > .tab-panel:nth-child(8),
+.tabset > input:nth-child(17):checked ~ .tab-panels > .tab-panel:nth-child(9),
+.tabset > input:nth-child(19):checked ~ .tab-panels > .tab-panel:nth-child(10),
+.tabset > input:nth-child(21):checked ~ .tab-panels > .tab-panel:nth-child(11),
+.tabset > input:nth-child(23):checked ~ .tab-panels > .tab-panel:nth-child(12),
+.tabset > input:nth-child(25):checked ~ .tab-panels > .tab-panel:nth-child(13),
+.tabset > input:nth-child(27):checked ~ .tab-panels > .tab-panel:nth-child(14),
+.tabset > input:nth-child(29):checked ~ .tab-panels > .tab-panel:nth-child(15),
+.tabset > input:nth-child(31):checked ~ .tab-panels > .tab-panel:nth-child(16),
+.tabset > input:nth-child(33):checked ~ .tab-panels > .tab-panel:nth-child(17),
+.tabset > input:nth-child(35):checked ~ .tab-panels > .tab-panel:nth-child(18),
+.tabset > input:nth-child(37):checked ~ .tab-panels > .tab-panel:nth-child(19),
+.tabset > input:nth-child(39):checked ~ .tab-panels > .tab-panel:nth-child(20),
+.tabset > input:nth-child(41):checked ~ .tab-panels > .tab-panel:nth-child(21),
+.tabset > input:nth-child(43):checked ~ .tab-panels > .tab-panel:nth-child(22)
+{
+    display: block;
+}
+.tabset > label {
+	position: relative;
+	display: inline-block;
+	padding: 8px 12px;
+	border: 1px solid #b7c9af;
+	cursor: pointer;
+	font-weight: 750;
+	font-size: 14px;
+	background-color: #edf4e7;
+	color: #2d583b;
+	text-align: center;
+	text-shadow: none;
+}
+
+
+.tabset > label:hover,
+.tabset > input:focus-visible + label {
+	background-color: #dcebd3;
+	border-color: #789b78;
+	color: #1f4930;
+	text-shadow: none;
+}
+.tabset > input:checked + label {
+	border-color: #315f43;
+	color: #ffffff;
+	background-color: #356a48;
+	box-shadow: 0 5px 14px rgba(45, 94, 61, .2);
+	text-shadow: none;
+}
+.tabset > input:focus-visible + label { outline: 3px solid rgba(53, 106, 72, .25); outline-offset: 2px; }
+.tab-panel, .tab-panel:hover {
+	padding: 10px 25px;
+	border: 1px solid #603000;
+	border-radius: 0 8px 8px 8px;
+	background-color: #eecc99;
+	height: auto;
+    line-height: normal;
+    color: #202122;
+    font-family: var(--common-fonts);
+    font-size: inherit;
+    color: #202122;
+    text-align: start;
+    font-weight: normal;
+    cursor: auto;
+    background-color: transparent;
+    border-color: #202122;
+    padding: 0;
+    border: none;
+}
+th, td {
+	border: 1px solid black;
+	text-align: center;
+}
+th {
+	color: white;
+	background-color: #333;
+}
+table.output th, table.output td {
+	padding: 3px 8px;
+}
+.calendar td {
+	text-align: left;
+	vertical-align: top;
+	padding: 0;
+	min-width: 8.5em;
+	white-space: nowrap;
+}
+td.compact {
+	font-size: 90%;
+}
+.summary td {
+	border: none;
+	text-align: left;
+	color: #603000;
+	vertical-align: top;
+	color: #202101;
+}
+tr.past > td, td.past, td.count {
+	background-color: #ccc!important;
+	color: #333!important;
+}
+tr.current > td, td.current {
+	background-color: #ffe0b0!important;
+}
+.date {
+	display: inline-block;
+	border-style: solid;
+	border-color: black;
+	border-width: 0 1px 1px 0; 
+	text-align: right;
+	padding: 0 3px 0 0;
+	width: 1.25em;
+	border: none;
+}
+.wind {
+	display: inline-block;
+	text-align: right;
+	vertical-align: top;
+	padding: 0 3px 3px 0;
+	width: 6.5em;
+}
+.middle > * {
+	vertical-align: middle;
+}
+.swatch {
+	display: inline-block;
+	border: 1px solid black;
+}
+td hr {
+	border-style: dashed;
+	border-color: black;
+	border-width: 1px 0 0 0;
+	width: 90%;
+	text-align: center;
+}
+.cell {
+	display: inline-block;
+	padding: 3px;
+}
+td .train, td .night, td .crane, td .resort {
+	text-align: center;
+	width: 100%;
+}
+td.legend {
+	border: 2px solid black;
+	text-align: center;
+}
+th.day {
+	min-width: 12em;
+}
+th.item {
+	min-width: 8em;
+}
+th.shirt-item {
+	min-width: 36px;
+}
+.shirt-name {
+	white-space: nowrap;
+}
+th.multi, th.item, td.item {
+	border-left-width: 2px;
+}
+th.qty {
+	width: 1.5em;
+}
+th.price {
+	width: 3em;
+}
+th.index {
+	width: 2em;
+}
+th.geode-result {
+	width: 8em;
+}
+th.wp-result {
+	width: 10.5em;
+}
+th.long_list {
+	width: 36em;
+}
+td.long_list {
+	text-align: left;
+}
+fieldset {
+	padding: .5em;
+	margin: .5em;
+}
+.buttons {
+	display: flex;
+	justify-content: space-between;
+}
+@media (max-width: 767px) {
+    .buttons {
+        display: block;
+    }
+}
+
+#mines-buttons, #train-buttons, #night-buttons, #crane-buttons, #winterstar-buttons {
+	max-width: 57em;
+}
+#cart-buttons, #cart-search, #krobus-buttons, #krobus-search, #wallpaper-buttons, #wallpaper-search {
+	max-width: 45em;
+}
+#geode-buttons, #geode-search, #enchant-buttons {
+	max-width: 67em;
+}
+/* Icon images */
+img.icon {
+	vertical-align: -2px;
+	width: 16px;
+	height: 16px;
+	background-image:url("/static/predictor/all_icons.png")
+}
+img.small-icon {
+	vertical-align: -2px;
+	width: 13px;
+	height: 16px;
+	background-image:url("/static/predictor/all_icons.png")
+}
+img.event {
+	vertical-align: -1px;
+	width: 32px;
+	height: 32px;
+	background-image:url("/static/predictor/all_icons.png")
+}
+img.mid {
+/*	vertical-align: -1px;*/
+	width: 16px;
+	height: 24px;
+	background-image:url("/static/predictor/all_icons.png")
+}
+img.tall {
+	vertical-align: -1px;
+	width: 16px;
+	height: 32px;
+	background-image:url("/static/predictor/all_icons.png")
+}
+img.season {
+	border: 1px solid black;
+	width: 12px;
+	height: 8px;
+	background-image:url("/static/predictor/all_icons.png")
+}
+img.dark {
+  filter: drop-shadow(1px 0 0 #888) 
+          drop-shadow(-1px 0 0 #888)
+          drop-shadow(0 1px 0 #888)
+          drop-shadow(0 -1px 0 #888);
+}
+img#train {
+    background-position: 0px 0px;
+	width: 64px;
+}
+img#event_b {
+    background-position: -100px 0px;
+	width: 28px;
+}
+img#event_c {
+    background-position: 0px -32px;
+}
+img#event_f {
+    background-position: -96px -32px;
+}
+img#event_m {
+    background-position: -64px -32px;
+}
+img#event_o {
+    background-position: -32px -32px;
+}
+img#event_w {
+    background-position: -64px 0px;
+	width: 36px;
+}
+img#movie_gs {
+	background-position: 0px -64px;
+	height: 32px;
+}
+img#stump {
+	background-position: -16px -64px;
+}
+img#geode_r {
+    background-position: 0px -96px;
+}
+img#geode_f {
+    background-position: -16px -96px;
+}
+img#geode_m {
+    background-position: -32px -96px;
+}
+img#geode_o {
+    background-position: -48px -96px;
+}
+img#geode_t {
+    background-position: -32px -112px;
+}
+img#geode_c {
+    background-position: -80px -112px;
+}
+img#gunther {
+    background-position: -64px -96px;
+}
+img#pierre {
+    background-position: 0px -112px;
+}
+img#morris {
+    background-position: -16px -112px;
+}
+img#icon_m {
+    background-position: -80px -96px;
+}
+img#icon_s {
+    background-position: -96px -96px;
+}
+img#icon_i {
+    background-position: -112px -96px;
+}
+img#icon_q {
+    background-position: -48px -112px;
+}
+img#icon_d {
+    background-position: -64px -112px;
+}
+img#icon_h {
+    background-position: -96px -112px;
+}
+img#icon_b {
+    background-position: -112px -112px;
+}
+img#enchant_w {
+    background-position: 0px -128px;
+}
+img#enchant_p {
+    background-position: -16px -128px;
+}
+img#enchant_a {
+    background-position: -32px -128px;
+}
+img#enchant_h {
+    background-position: -48px -128px;
+}
+img#enchant_c {
+    background-position: -64px -128px;
+}
+img#enchant_f {
+    background-position: -80px -128px;
+}
+img#enchant_n {
+    background-position: -96px -128px;
+}
+img#no_sew {
+    background-position: -112px -128px;
+}
+img#mbox_b {
+    background-position: -0px -144px;
+}
+img#mbox_g {
+    background-position: -16px -144px;
+}
+img#w_sun {
+    background-position: -32px -144px;
+}
+img#w_rain {
+    background-position: -48px -144px;
+}
+img#bless_d1 {
+    background-position: -64px -144px;
+}
+img#bless_d2 {
+    background-position: -80px -144px;
+}
+img#bless_r {
+    background-position: -96px -144px;
+}
+img#bless_nr {
+    background-position: -112px -144px;
+}
+img#sea_0 {
+    background-position: -32px -64px;
+}
+img#sea_1 {
+    background-position: -32px -72px;
+}
+img#sea_2 {
+    background-position: -32px -80px;
+}
+img#sea_3 {
+    background-position: -32px -88px;
+}
+
+/* tooltip implementation based on code from Andrea Ligios
+   https://stackoverflow.com/questions/7117073/how-to-add-a-tooltip-to-a-div
+   https://jsfiddle.net/AndreaLigios/jtLbpy62/
+ */
+[data-tooltip]:before {
+	position: absolute;
+	content: attr(data-tooltip);
+	opacity: 0;
+	box-shadow: 2px 2px 1px #007448;
+	padding: .5em;
+	color: #ffffff;
+	white-space: pre;
+}
+[data-tooltip]:hover:before {        
+	opacity: 0.9;
+	background: var(--common-green);
+	margin-top: -1.5em;
+	margin-left: .5em;
+	z-index: 2;
+}
+[data-tooltip]:not([data-tooltip-persistent]):before {
+	pointer-events: none;
+}
+
+
+div.wp{clear:left}img.wp{float:left;width:16px;height:45px;border-top:1px solid #000;border-bottom:1px solid #000;background-image:url(/static/predictor/walls_and_floors.png)}img.left{border-left:1px solid #000}img.right{border-right:1px solid #000}img#wp_1{background-position:0 0}img#wp_2{background-position:-16px 0}img#wp_3{background-position:-32px 0}img#wp_4{background-position:-48px 0}img#wp_5{background-position:-64px 0}img#wp_6{background-position:-80px 0}img#wp_7{background-position:-96px 0}img#wp_8{background-position:-112px 0}img#wp_9{background-position:-128px 0}img#wp_10{background-position:-144px 0}img#wp_11{background-position:-160px 0}img#wp_12{background-position:-176px 0}img#wp_13{background-position:-192px 0}img#wp_14{background-position:-208px 0}img#wp_15{background-position:-224px 0}img#wp_16{background-position:-240px 0}img#wp_17{background-position:0 -48px}img#wp_18{background-position:-16px -48px}img#wp_19{background-position:-32px -48px}img#wp_20{background-position:-48px -48px}img#wp_21{background-position:-64px -48px}img#wp_22{background-position:-80px -48px}img#wp_23{background-position:-96px -48px}img#wp_24{background-position:-112px -48px}img#wp_25{background-position:-128px -48px}img#wp_26{background-position:-144px -48px}img#wp_27{background-position:-160px -48px}img#wp_28{background-position:-176px -48px}img#wp_29{background-position:-192px -48px}img#wp_30{background-position:-208px -48px}img#wp_31{background-position:-224px -48px}img#wp_32{background-position:-240px -48px}img#wp_33{background-position:0 -96px}img#wp_34{background-position:-16px -96px}img#wp_35{background-position:-32px -96px}img#wp_36{background-position:-48px -96px}img#wp_37{background-position:-64px -96px}img#wp_38{background-position:-80px -96px}img#wp_39{background-position:-96px -96px}img#wp_40{background-position:-112px -96px}img#wp_41{background-position:-128px -96px}img#wp_42{background-position:-144px -96px}img#wp_43{background-position:-160px -96px}img#wp_44{background-position:-176px -96px}img#wp_45{background-position:-192px -96px}img#wp_46{background-position:-208px -96px}img#wp_47{background-position:-224px -96px}img#wp_48{background-position:-240px -96px}img#wp_49{background-position:0 -144px}img#wp_50{background-position:-16px -144px}img#wp_51{background-position:-32px -144px}img#wp_52{background-position:-48px -144px}img#wp_53{background-position:-64px -144px}img#wp_54{background-position:-80px -144px}img#wp_55{background-position:-96px -144px}img#wp_56{background-position:-112px -144px}img#wp_57{background-position:-128px -144px}img#wp_58{background-position:-144px -144px}img#wp_59{background-position:-160px -144px}img#wp_60{background-position:-176px -144px}img#wp_61{background-position:-192px -144px}img#wp_62{background-position:-208px -144px}img#wp_63{background-position:-224px -144px}img#wp_64{background-position:-240px -144px}img#wp_65{background-position:0 -192px}img#wp_66{background-position:-16px -192px}img#wp_67{background-position:-32px -192px}img#wp_68{background-position:-48px -192px}img#wp_69{background-position:-64px -192px}img#wp_70{background-position:-80px -192px}img#wp_71{background-position:-96px -192px}img#wp_72{background-position:-112px -192px}img#wp_73{background-position:-128px -192px}img#wp_74{background-position:-144px -192px}img#wp_75{background-position:-160px -192px}img#wp_76{background-position:-176px -192px}img#wp_77{background-position:-192px -192px}img#wp_78{background-position:-208px -192px}img#wp_79{background-position:-224px -192px}img#wp_80{background-position:-240px -192px}img#wp_81{background-position:0 -240px}img#wp_82{background-position:-16px -240px}img#wp_83{background-position:-32px -240px}img#wp_84{background-position:-48px -240px}img#wp_85{background-position:-64px -240px}img#wp_86{background-position:-80px -240px}img#wp_87{background-position:-96px -240px}img#wp_88{background-position:-112px -240px}img#wp_89{background-position:-128px -240px}img#wp_90{background-position:-144px -240px}img#wp_91{background-position:-160px -240px}img#wp_92{background-position:-176px -240px}img#wp_93{background-position:-192px -240px}img#wp_94{background-position:-208px -240px}img#wp_95{background-position:-224px -240px}img#wp_96{background-position:-240px -240px}img#wp_97{background-position:0 -288px}img#wp_98{background-position:-16px -288px}img#wp_99{background-position:-32px -288px}img#wp_100{background-position:-48px -288px}img#wp_101{background-position:-64px -288px}img#wp_102{background-position:-80px -288px}img#wp_103{background-position:-96px -288px}img#wp_104{background-position:-112px -288px}img#wp_105{background-position:-128px -288px}img#wp_106{background-position:-144px -288px}img#wp_107{background-position:-160px -288px}img#wp_108{background-position:-176px -288px}img#wp_109{background-position:-192px -288px}img#wp_110{background-position:-208px -288px}img#wp_111{background-position:-224px -288px}img#wp_112{background-position:-240px -288px}div.fl{clear:left}img.fl{float:left;width:32px;height:32px;border:1px solid #000;background-image:url(/static/predictor/walls_and_floors.png)}img#fl_1{background-position:0 -336px}img#fl_2{background-position:-32px -336px}img#fl_3{background-position:-64px -336px}img#fl_4{background-position:-96px -336px}img#fl_5{background-position:-128px -336px}img#fl_6{background-position:-160px -336px}img#fl_7{background-position:-192px -336px}img#fl_8{background-position:-224px -336px}img#fl_9{background-position:0 -368px}img#fl_10{background-position:-32px -368px}img#fl_11{background-position:-64px -368px}img#fl_12{background-position:-96px -368px}img#fl_13{background-position:-128px -368px}img#fl_14{background-position:-160px -368px}img#fl_15{background-position:-192px -368px}img#fl_16{background-position:-224px -368px}img#fl_17{background-position:0 -400px}img#fl_18{background-position:-32px -400px}img#fl_19{background-position:-64px -400px}img#fl_20{background-position:-96px -400px}img#fl_21{background-position:-128px -400px}img#fl_22{background-position:-160px -400px}img#fl_23{background-position:-192px -400px}img#fl_24{background-position:-224px -400px}img#fl_25{background-position:0 -432px}img#fl_26{background-position:-32px -432px}img#fl_27{background-position:-64px -432px}img#fl_28{background-position:-96px -432px}img#fl_29{background-position:-128px -432px}img#fl_30{background-position:-160px -432px}img#fl_31{background-position:-192px -432px}img#fl_32{background-position:-224px -432px}img#fl_33{background-position:0 -464px}img#fl_34{background-position:-32px -464px}img#fl_35{background-position:-64px -464px}img#fl_36{background-position:-96px -464px}img#fl_37{background-position:-128px -464px}img#fl_38{background-position:-160px -464px}img#fl_39{background-position:-192px -464px}img#fl_40{background-position:-224px -464px}img#fl_41{background-position:0 -496px}img#fl_42{background-position:-32px -496px}img#fl_43{background-position:-64px -496px}img#fl_44{background-position:-96px -496px}img#fl_45{background-position:-128px -496px}img#fl_46{background-position:-160px -496px}img#fl_47{background-position:-192px -496px}img#fl_48{background-position:-224px -496px}img#fl_49{background-position:0 -528px}img#fl_50{background-position:-32px -528px}img#fl_51{background-position:-64px -528px}img#fl_52{background-position:-96px -528px}img#fl_53{background-position:-128px -528px}img#fl_54{background-position:-160px -528px}img#fl_55{background-position:-192px -528px}img#fl_56{background-position:-224px -528px}
+
+.shirt-item{width:36px}span.shirt{white-space:nowrap}img.shirt{width:32px;height:32px;vertical-align:middle;background-image:url(/static/predictor/shirt_sprites.png)}img#shirt_1{background-position:0 0}img#shirt_2{background-position:-32px 0}img#shirt_3{background-position:-64px 0}img#shirt_4{background-position:-96px 0}img#shirt_5{background-position:-128px 0}img#shirt_6{background-position:-160px 0}img#shirt_7{background-position:-192px 0}img#shirt_8{background-position:-224px 0}img#shirt_9{background-position:-256px 0}img#shirt_10{background-position:-288px 0}img#shirt_11{background-position:-320px 0}img#shirt_12{background-position:-352px 0}img#shirt_13{background-position:-384px 0}img#shirt_14{background-position:-416px 0}img#shirt_15{background-position:-448px 0}img#shirt_16{background-position:-480px 0}img#shirt_17{background-position:0 -32px}img#shirt_18{background-position:-32px -32px}img#shirt_19{background-position:-64px -32px}img#shirt_20{background-position:-96px -32px}img#shirt_21{background-position:-128px -32px}img#shirt_22{background-position:-160px -32px}img#shirt_23{background-position:-192px -32px}img#shirt_24{background-position:-224px -32px}img#shirt_25{background-position:-256px -32px}img#shirt_26{background-position:-288px -32px}img#shirt_27{background-position:-320px -32px}img#shirt_28{background-position:-352px -32px}img#shirt_29{background-position:-384px -32px}img#shirt_30{background-position:-416px -32px}img#shirt_31{background-position:-448px -32px}img#shirt_32{background-position:-480px -32px}img#shirt_33{background-position:0 -64px}img#shirt_34{background-position:-32px -64px}img#shirt_35{background-position:-64px -64px}img#shirt_36{background-position:-96px -64px}img#shirt_37{background-position:-128px -64px}img#shirt_38{background-position:-160px -64px}img#shirt_39{background-position:-192px -64px}img#shirt_40{background-position:-224px -64px}img#shirt_41{background-position:-256px -64px}img#shirt_42{background-position:-288px -64px}img#shirt_43{background-position:-320px -64px}img#shirt_44{background-position:-352px -64px}img#shirt_45{background-position:-384px -64px}img#shirt_46{background-position:-416px -64px}img#shirt_47{background-position:-448px -64px}img#shirt_48{background-position:-480px -64px}img#shirt_49{background-position:0 -96px}img#shirt_50{background-position:-32px -96px}img#shirt_51{background-position:-64px -96px}img#shirt_52{background-position:-96px -96px}img#shirt_53{background-position:-128px -96px}img#shirt_54{background-position:-160px -96px}img#shirt_55{background-position:-192px -96px}img#shirt_56{background-position:-224px -96px}img#shirt_57{background-position:-256px -96px}img#shirt_58{background-position:-288px -96px}img#shirt_59{background-position:-320px -96px}img#shirt_60{background-position:-352px -96px}img#shirt_61{background-position:-384px -96px}img#shirt_62{background-position:-416px -96px}img#shirt_63{background-position:-448px -96px}img#shirt_64{background-position:-480px -96px}img#shirt_65{background-position:0 -128px}img#shirt_66{background-position:-32px -128px}img#shirt_67{background-position:-64px -128px}img#shirt_68{background-position:-96px -128px}img#shirt_69{background-position:-128px -128px}img#shirt_70{background-position:-160px -128px}img#shirt_71{background-position:-192px -128px}img#shirt_72{background-position:-224px -128px}img#shirt_73{background-position:-256px -128px}img#shirt_74{background-position:-288px -128px}img#shirt_75{background-position:-320px -128px}img#shirt_76{background-position:-352px -128px}img#shirt_77{background-position:-384px -128px}img#shirt_78{background-position:-416px -128px}img#shirt_79{background-position:-448px -128px}img#shirt_80{background-position:-480px -128px}img#shirt_81{background-position:0 -160px}img#shirt_82{background-position:-32px -160px}img#shirt_83{background-position:-64px -160px}img#shirt_84{background-position:-96px -160px}img#shirt_85{background-position:-128px -160px}img#shirt_86{background-position:-160px -160px}img#shirt_87{background-position:-192px -160px}img#shirt_88{background-position:-224px -160px}img#shirt_89{background-position:-256px -160px}img#shirt_90{background-position:-288px -160px}img#shirt_91{background-position:-320px -160px}img#shirt_92{background-position:-352px -160px}img#shirt_93{background-position:-384px -160px}img#shirt_94{background-position:-416px -160px}img#shirt_95{background-position:-448px -160px}img#shirt_96{background-position:-480px -160px}img#shirt_97{background-position:0 -192px}img#shirt_98{background-position:-32px -192px}img#shirt_99{background-position:-64px -192px}img#shirt_100{background-position:-96px -192px}img#shirt_101{background-position:-128px -192px}img#shirt_102{background-position:-160px -192px}img#shirt_103{background-position:-192px -192px}img#shirt_104{background-position:-224px -192px}img#shirt_105{background-position:-256px -192px}img#shirt_106{background-position:-288px -192px}img#shirt_107{background-position:-320px -192px}img#shirt_108{background-position:-352px -192px}img#shirt_109{background-position:-384px -192px}img#shirt_110{background-position:-416px -192px}img#shirt_111{background-position:-448px -192px}img#shirt_112{background-position:-480px -192px}img#shirt_113{background-position:0 -224px}img#shirt_114{background-position:-32px -224px}img#shirt_115{background-position:-64px -224px}img#shirt_116{background-position:-96px -224px}img#shirt_117{background-position:-128px -224px}img#shirt_118{background-position:-160px -224px}img#shirt_119{background-position:-192px -224px}img#shirt_120{background-position:-224px -224px}img#shirt_121{background-position:-256px -224px}img#shirt_122{background-position:-288px -224px}img#shirt_123{background-position:-320px -224px}img#shirt_124{background-position:-352px -224px}img#shirt_125{background-position:-384px -224px}img#shirt_126{background-position:-416px -224px}img#shirt_127{background-position:-448px -224px}img#shirt_128{background-position:-480px -224px}
+
+img.cactis{width:48px;height:48px;vertical-align:middle;background-image:url(/static/predictor/FreeCactuses.png)}img#c_top_0{background-position:0 0}img#c_mid_0{background-position:0 -144px}img#c_bot_0{background-position:0 -288px}img#c_top_1{background-position:-48px 0}img#c_mid_1{background-position:-48px -144px}img#c_bot_1{background-position:-48px -288px}img#c_top_2{background-position:-96px 0}img#c_mid_2{background-position:-96px -144px}img#c_bot_2{background-position:-96px -288px}img#c_top_3{background-position:-144px 0}img#c_mid_3{background-position:-144px -144px}img#c_bot_3{background-position:-144px -288px}img#c_top_4{background-position:-192px 0}img#c_mid_4{background-position:-192px -144px}img#c_bot_4{background-position:-192px -288px}img#c_top_5{background-position:-240px 0}img#c_mid_5{background-position:-240px -144px}img#c_bot_5{background-position:-240px -288px}img#c_top_6{background-position:-288px 0}img#c_mid_6{background-position:-288px -144px}img#c_bot_6{background-position:-288px -288px}img#c_top_7{background-position:-336px 0}img#c_mid_7{background-position:-336px -144px}img#c_bot_7{background-position:-336px -288px}img#c_top_8{background-position:0 -48px}img#c_mid_8{background-position:0 -192px}img#c_bot_8{background-position:0 -336px}img#c_top_9{background-position:-48px -48px}img#c_mid_9{background-position:-48px -192px}img#c_bot_9{background-position:-48px -336px}img#c_top_10{background-position:-96px -48px}img#c_mid_10{background-position:-96px -192px}img#c_bot_10{background-position:-96px -336px}img#c_top_11{background-position:-144px -48px}img#c_mid_11{background-position:-144px -192px}img#c_bot_11{background-position:-144px -336px}img#c_top_12{background-position:-192px -48px}img#c_mid_12{background-position:-192px -192px}img#c_bot_12{background-position:-192px -336px}img#c_top_13{background-position:-240px -48px}img#c_mid_13{background-position:-240px -192px}img#c_bot_13{background-position:-240px -336px}img#c_top_14{background-position:-288px -48px}img#c_mid_14{background-position:-288px -192px}img#c_bot_14{background-position:-288px -336px}img#c_top_15{background-position:-336px -48px}img#c_mid_15{background-position:-336px -192px}img#c_bot_15{background-position:-336px -336px}img#c_top_16{background-position:0 -96px}img#c_mid_16{background-position:0 -240px}img#c_top_17{background-position:-48px -96px}img#c_mid_17{background-position:-48px -240px}img#c_top_18{background-position:-96px -96px}img#c_mid_18{background-position:-96px -240px}img#c_top_19{background-position:-144px -96px}img#c_mid_19{background-position:-144px -240px}img#c_top_20{background-position:-192px -96px}img#c_mid_20{background-position:-192px -240px}img#c_top_21{background-position:-240px -96px}img#c_mid_21{background-position:-240px -240px}img#c_top_22{background-position:-288px -96px}img#c_mid_22{background-position:-288px -240px}img#c_top_23{background-position:-336px -96px}img#c_mid_23{background-position:-336px -240px}
+
+.fl {
+    float: none;
+}
+
+table.wikitable>*>tr>td.past {
+    background-color: #ccc;
+}
+
+.grid-view {
+    display: grid;
+}
+@media (min-width: 768px) {
+    .grid-view {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 1200px) {
+    table.calendar, #out-geode > table {
+        min-width: 100% !important;
+        display: block;
+        overflow-x: auto;
+        overflow-y: hidden;
+        height: auto;
+        table-layout: fixed;
+    }
+}
+
+#out-book>table>tbody>tr>td,
+#out-cart>table>tbody>tr>td {
+    white-space: nowrap;
+}
+
+button, select {
+    margin: 2.5px;
+}
+
+[data-tooltip]:before {
+    transition: all 0.15s ease;
+}
+
+.mw-parser-output h2:not(:has(span)):not(#mw-toc-heading)::before, .mw-parser-output h3:not(:has(span))::before, .mw-parser-output h4:not(:has(span))::before {
+  font-size: 16px;
+}
+
+
+
+:root {
+	--pred-paper: #fffefa;
+	--pred-ink: #233029;
+	--pred-line: #dce3d6;
+	--pred-green: #356a48;
+	--pred-soft: #eef4e8;
+}
+
+.predictor-page {
+	background: var(--cream);
+	color: var(--pred-ink);
+}
+
+.predictor-page .site-header nav a {
+	color: #526158;
+}
+
+.predictor-page .site-header nav a:hover {
+	background: #e5efdd;
+	color: #2e603f;
+}
+
+.predictor-page .site-header nav a.active {
+	background: var(--pred-green);
+	color: #fff;
+}
+
+.predictor-shell {
+	width: min(1180px, calc(100% - 40px));
+	margin: 28px auto 80px;
+	padding: 0;
+}
+
+.predictor-shell > .panel {
+	background: var(--pred-paper);
+	border: 1px solid rgba(70, 91, 70, .14);
+	border-radius: 20px;
+	box-shadow: 0 12px 36px rgba(42, 59, 43, .06);
+	padding: clamp(22px, 4vw, 32px);
+	margin: 0 0 22px;
+}
+
+.predictor-input {
+	max-width: 760px;
+	margin-right: auto !important;
+	margin-left: auto !important;
+}
+
+.predictor-shell .card-title {
+	margin-bottom: 18px;
+}
+
+.predictor-shell .card-title h1 {
+	font: 750 clamp(1.45rem, 3vw, 1.8rem)/1.2 Georgia, "Noto Serif SC", serif;
+	color: #31553d;
+	margin: 0;
+}
+
+.predictor-shell .card-title p {
+	font-size: .92rem;
+	margin: 6px 0 0;
+}
+
+.predictor-shell h2 {
+	font: 750 clamp(1.3rem, 3vw, 1.65rem)/1.25 Georgia, "Noto Serif SC", serif;
+	color: #31553d;
+	margin: 0 0 18px;
+}
+
+.predictor-shell h3 {
+	color: #3e664b;
+}
+
+.predictor-shell a {
+	color: #2f7453;
+	text-decoration: underline;
+	text-decoration-color: rgba(47, 116, 83, .3);
+	text-underline-offset: 2px;
+}
+
+.predictor-shell p {
+	line-height: 1.7;
+}
+
+.predictor-file-picker {
+	position: relative;
+	display: grid;
+	grid-template-columns: 50px minmax(0, 1fr);
+	align-items: center;
+	gap: 14px;
+	width: 100%;
+	min-height: 104px;
+	padding: 20px;
+	border: 2px dashed #a8b99d;
+	border-radius: 16px;
+	background: linear-gradient(145deg, #fbfcf6, #f4f8ec);
+	cursor: pointer;
+	transition: border-color .18s ease, background .18s ease, transform .18s ease;
+}
+
+.predictor-file-picker:hover,
+.predictor-file-picker:focus-within {
+	border-color: #4d875d;
+	background: #edf5e5;
+	transform: translateY(-1px);
+}
+
+.predictor-file-picker:focus-within {
+	outline: 3px solid rgba(53, 106, 72, .18);
+	outline-offset: 2px;
+}
+
+.predictor-file-icon {
+	display: grid;
+	place-items: center;
+	width: 50px;
+	height: 50px;
+	border-radius: 15px;
+	background: #dfecd5;
+	font-size: 1.45rem;
+}
+
+.predictor-file-picker strong,
+.predictor-file-picker small {
+	display: block;
+}
+
+.predictor-file-picker small {
+	color: var(--muted);
+	margin-top: 5px;
+}
+
+#input-container .predictor-file-picker input[type=file] {
+	position: absolute;
+	inline-size: 1px;
+	block-size: 1px;
+	opacity: 0;
+}
+
+.predictor-notice {
+	padding: 13px 15px;
+	border: 1px solid #d8e6cf;
+	border-radius: 13px;
+	background: #f1f7eb;
+	color: #3f5f48;
+	font-size: .9rem;
+	line-height: 1.6;
+}
+
+#advanced_usage {
+	margin-top: 24px;
+	font-size: 1rem;
+}
+
+#progress {
+	width: 100%;
+	height: 18px;
+	accent-color: #4e865e;
+}
+
+.buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 7px;
+}
+
+.predictor-shell button,
+.predictor-shell select,
+.predictor-shell input[type=text] {
+	font: inherit;
+	border: 1px solid #aab9a2;
+	border-radius: 10px;
+	background: #fff;
+	color: var(--pred-ink);
+	padding: 9px 12px;
+	min-height: 42px;
+}
+
+.predictor-shell button {
+	background: #eaf3e2;
+	color: #2d5137;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.predictor-shell button:hover,
+.predictor-shell button:focus-visible {
+	background: #dcebd2;
+}
+
+.predictor-shell button:focus-visible,
+.predictor-shell select:focus-visible,
+.predictor-shell input[type=text]:focus-visible {
+	outline: 3px solid rgba(53, 106, 72, .2);
+	outline-offset: 2px;
+}
+
+.predictor-shell fieldset {
+	border: 1px solid var(--pred-line);
+	border-radius: 14px;
+	padding: 14px;
+	margin: 14px 0;
+	min-width: 0;
+}
+
+#tabset-div {
+	padding: 0;
+}
+
+.tabset {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: stretch;
+	gap: 8px;
+	overflow: visible;
+}
+
+.tabset > label {
+	display: inline-flex !important;
+	align-items: center;
+	justify-content: center;
+	min-height: 42px;
+	margin: 0 !important;
+	border-radius: 999px !important;
+	padding: 8px 13px;
+	line-height: 1.25;
+}
+
+.tab-panels {
+	flex-basis: 100%;
+	min-width: 0;
+	margin-top: 10px;
+	padding-top: 20px;
+	border-top: 1px solid var(--pred-line);
+	overflow: visible;
+}
+
+.tab-panel {
+	min-width: 0;
+}
+
+.tab-panel > output {
+	display: block;
+	max-width: 100%;
+	overflow: auto;
+}
+
+table.wikitable,
+table.output,
+table.calendar {
+	border-collapse: separate !important;
+	border-spacing: 0;
+	width: 100%;
+	max-width: 100%;
+}
+
+table.wikitable th,
+table.output th {
+	background: #e6efdd !important;
+	color: #24382a;
+}
+
+.predictor-about {
+	margin-top: 30px !important;
+	box-shadow: none !important;
+	background: #f8f8f1 !important;
+}
+
+.predictor-footer {
+	text-align: center;
+	color: #697668;
+	padding: 8px 10px 0;
+	font-size: .82rem;
+}
+
+@media (max-width: 760px) {
+	.predictor-shell {
+		width: calc(100% - 20px);
+		margin-top: 12px;
+		margin-bottom: 45px;
+	}
+
+	.predictor-shell > .panel {
+		padding: 19px;
+		border-radius: 19px;
+	}
+
+	.predictor-file-picker {
+		grid-template-columns: 42px minmax(0, 1fr);
+		min-height: 92px;
+		padding: 16px;
+	}
+
+	.predictor-file-icon {
+		width: 42px;
+		height: 42px;
+	}
+
+	.tabset > label {
+		flex: 1 1 calc(33.333% - 8px);
+		font-size: .82rem;
+		padding: 8px 7px;
+	}
+
+	.tab-panels {
+		padding-top: 14px;
+	}
+
+	.buttons button {
+		flex: 1 1 42%;
+	}
+
+	#advanced_param .initial_hide {
+		overflow: auto;
+	}
+
+	.predictor-shell table {
+		font-size: .78rem;
+	}
+
+	.predictor-shell td,
+	.predictor-shell th {
+		padding: 5px !important;
+	}
+}
+
+@media (max-width: 420px) {
+	.tabset > label {
+		flex-basis: calc(50% - 8px);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	* {
+		scroll-behavior: auto !important;
+		transition: none !important;
+	}
+}

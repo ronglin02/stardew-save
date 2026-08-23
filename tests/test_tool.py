@@ -11,7 +11,7 @@ from xml.etree import ElementTree
 
 from stardew_save_tool.errors import SaveFormatError, SaveTooLargeError
 from stardew_save_tool.cli import main
-from stardew_save_tool.loader import load_save
+from stardew_save_tool.loader import load_save, load_save_bytes
 from stardew_save_tool.parser import _parse_bundles, parse_loaded_save, parse_save
 from stardew_save_tool.xmlutil import child
 from stardew_save_tool.reporting import render_html, render_json, render_markdown
@@ -156,6 +156,56 @@ class ParserTests(unittest.TestCase):
 
 
 class LoaderTests(unittest.TestCase):
+    def test_load_save_bytes_plain_and_compressed(self) -> None:
+        xml = FIXTURE.read_bytes()
+        raw_encoder = zlib.compressobj(wbits=-15)
+        payloads = {
+            "none": xml,
+            "gzip": gzip.compress(xml),
+            "zlib": zlib.compress(xml),
+            "deflate": raw_encoder.compress(xml) + raw_encoder.flush(),
+        }
+        for label, payload in payloads.items():
+            with self.subTest(label=label):
+                loaded = load_save_bytes(payload, "榕林小窝_123")
+                self.assertEqual(loaded.source, Path("榕林小窝_123"))
+                self.assertEqual(loaded.source_kind, "upload")
+                self.assertEqual(loaded.compression, label)
+                self.assertEqual(loaded.compressed_bytes, len(payload))
+                self.assertEqual(loaded.xml_bytes, len(xml))
+                self.assertEqual(parse_loaded_save(loaded)["save"]["farm_name"], "青山")
+
+    def test_load_save_bytes_rejects_input_and_expanded_size_limits(self) -> None:
+        xml = FIXTURE.read_bytes()
+        with self.assertRaises(SaveTooLargeError):
+            load_save_bytes(xml, "save", max_bytes=len(xml) - 1)
+
+        compressed_bomb = zlib.compress(b"<SaveGame>" + b" " * 100_000 + b"</SaveGame>")
+        self.assertLess(len(compressed_bomb), 10_000)
+        with self.assertRaises(SaveTooLargeError):
+            load_save_bytes(compressed_bomb, "save", max_bytes=10_000)
+
+    def test_load_save_bytes_sanitizes_traversal_source_names(self) -> None:
+        xml = FIXTURE.read_bytes()
+        cases = {
+            "../../private/save": "save",
+            r"..\..\private\save": "save",
+            "/var/tmp/": "uploaded_save",
+            "..": "uploaded_save",
+            "Farm:\x00?.save": "Farm___.save",
+        }
+        for source_name, expected in cases.items():
+            with self.subTest(source_name=source_name):
+                loaded = load_save_bytes(xml, source_name)
+                self.assertEqual(loaded.source, Path(expected))
+                self.assertFalse(loaded.source.is_absolute())
+                self.assertEqual(loaded.source.parent, Path("."))
+
+    def test_load_save_bytes_rejects_forbidden_xml(self) -> None:
+        payload = b'<!DOCTYPE x [<!ENTITY x "boom">]><SaveGame />'
+        with self.assertRaises(SaveFormatError):
+            load_save_bytes(payload, "save")
+
     def test_all_compression_formats(self) -> None:
         xml = FIXTURE.read_bytes()
         raw_encoder = zlib.compressobj(wbits=-15)

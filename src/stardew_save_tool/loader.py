@@ -15,6 +15,7 @@ from .xmlutil import local_name
 
 DEFAULT_MAX_BYTES = 64 * 1024 * 1024
 _FORBIDDEN_XML_RE = re.compile(br"<!\s*(?:DOCTYPE|ENTITY)\b", re.IGNORECASE)
+_UNSAFE_UPLOAD_NAME_RE = re.compile(r'[\x00-\x1f\x7f<>:"/\\|?*]')
 
 
 def _looks_like_xml(raw: bytes) -> bool:
@@ -97,6 +98,38 @@ def _candidate_files(directory: Path) -> list[Path]:
         return score, name.lower()
 
     return sorted(files, key=rank)
+
+
+def _safe_upload_source(source_name: str) -> Path:
+    """Return a display-only basename that cannot escape into a filesystem path."""
+
+    basename = re.split(r"[/\\]+", str(source_name))[-1]
+    basename = _UNSAFE_UPLOAD_NAME_RE.sub("_", basename).strip(" .")
+    if not basename:
+        basename = "uploaded_save"
+    return Path(basename[:255])
+
+
+def load_save_bytes(
+    raw: bytes,
+    source_name: str,
+    max_bytes: int = DEFAULT_MAX_BYTES,
+) -> LoadedSave:
+    """Load a browser-style upload entirely from memory without writing a file."""
+
+    if len(raw) > max_bytes:
+        raise SaveTooLargeError(f"输入文件超过安全上限 {max_bytes:,} 字节")
+    xml_bytes, compression = _decode_payload(raw, max_bytes)
+    root = _parse_xml(xml_bytes)
+    return LoadedSave(
+        root=root,
+        source=_safe_upload_source(source_name),
+        source_kind="upload",
+        compression=compression,
+        compressed_bytes=len(raw),
+        xml_bytes=len(xml_bytes),
+        sha256=hashlib.sha256(raw).hexdigest(),
+    )
 
 
 def load_save(path: str | Path, max_bytes: int = DEFAULT_MAX_BYTES) -> LoadedSave:

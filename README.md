@@ -1,10 +1,44 @@
-# Stardew Save Tool（星露谷存档详细读取器）
+# 榕林的星露谷小工具
 
-一个纯 Python、离线、只读的 Stardew Valley 存档分析工具。输入完整存档文件或存档目录，输出适合长期保存和分享的双语中文 Markdown、JSON 或自包含 HTML 报告。可识别的原版名称显示为“太阳鱼（Sunfish）”，既方便中文阅读，也保留可检索的游戏原名。
+一个只读的 Stardew Valley 存档分析、事件预测和个人 Agent 工具。既可以通过命令行输出双语中文 Markdown、JSON 或自包含 HTML，也可以启动适配手机、iPad 和电脑的私人 Web 服务。可识别的原版名称显示为“太阳鱼（Sunfish）”，既方便中文阅读，也保留可检索的游戏原名。
+
+项目地址：<https://github.com/ronglin02/stardew>
 
 本项目参考了 [MouseyPounds/stardew-checkup](https://github.com/MouseyPounds/stardew-checkup) 的检查范围和基础游戏清单，但没有把原来的单文件浏览器脚本直接翻译成 Python。实现被重新拆分为：安全加载、XML 辅助、规范化解析、进度分析和报告渲染五层，方便测试、维护和增加模组适配。
 
-> 当前版本：`0.3.3`。支持从 1.2 老存档到 1.6 系列的新统计/多人结构。默认生成适合交给大模型排日程的精简规划报告；加 `--full` 恢复完整审计级数据导出。对未知版本和模组字段采用“尽量读取、明确标记、不静默丢弃”的策略。
+> 当前版本：`0.4.0`。支持从 1.2 老存档到 1.6 系列的新统计/多人结构。默认生成适合交给大模型排日程的精简规划报告；加 `--full` 恢复完整审计级数据导出。对未知版本和模组字段采用“尽量读取、明确标记、不静默丢弃”的策略。
+
+## Web 服务：最简单的部署
+
+Docker 是最短路径：
+
+```bash
+docker compose up -d --build
+```
+
+然后在部署机器上访问 `http://127.0.0.1:18000`。Compose 默认映射宿主机的 `0.0.0.0:18000`；只允许本机访问时设置 `STARDEW_BIND_IP=127.0.0.1`。Agent 登录密钥由 `STARDEW_AGENT_ACCESS_KEY` 设置，未设置时默认为 `admin`，局域网或公网部署前应覆盖为自己的长随机密钥，例如：
+
+```bash
+STARDEW_AGENT_ACCESS_KEY='替换为你的长随机密钥' docker compose up -d --build
+```
+
+也可以直接运行：
+
+```bash
+python3 -m pip install -e .
+STARDEW_AGENT_ACCESS_KEY='替换为你的长随机密钥' STARDEW_HOST=0.0.0.0 stardew-web
+```
+
+Web 服务包括：
+
+- **存档解析**：后端全内存读取，不创建上传临时文件；页面直接预览 HTML，并下载 HTML、Markdown、JSON；
+- **存档预测**：集成 MouseyPounds 的 MIT 预测算法与 sizau 中文内容，22 个预测标签页完全在浏览器运行，存档不会上传；
+- **隐藏 Agent**：双击标题旁的叶片图标进入 `/_valley-agent`；访问密钥读取服务端环境变量 `STARDEW_AGENT_ACCESS_KEY`（默认 `admin`），回答采用流式 Markdown 渲染；输出时默认跟随到底部，手动上翻会暂停跟随，回到底部后恢复；
+- **Agent 上下文**：文件选择器支持无扩展名存档和 Markdown；原始存档只提取精简规划版，同一会话始终只保留一份内存上下文，换文件会替换，离开页面会主动删除，24 小时 TTL 仅用于异常退出兜底；
+- **Agent 管理**：`/_valley-agent/admin` 设置 OpenAI-compatible Base URL、Key、手工模型和代理；可在独立下拉框读取 `/models`、自行选择后填入，并查看脱敏连接测试日志；
+- **Wiki 阅读**：Agent 会把中文主题映射成英文词条并检索[英文官方 Stardew Valley Wiki](https://stardewvalleywiki.com/Stardew_Valley_Wiki)，在回答下方附上实际来源。
+
+模型 Key 只保存在服务端权限为 `0600` 的配置文件中，从不返回浏览器。Base URL 返回管理页时只显示 `cpa******vip` 形式，协议、端口、路径和后缀路径都不会暴露。纯域名会自动使用 `/v1`，已填写的 `/ronglin/v1` 等自定义路径则原样保留。更完整的部署、代理与反向代理说明见 [docs/WEB_SERVER.md](docs/WEB_SERVER.md)。
 
 ## 能读取什么
 
@@ -26,7 +60,7 @@
 
 ## 快速开始
 
-要求 Python 3.10 或更高版本。运行工具不依赖任何第三方 Python 包。
+要求 Python 3.10 或更高版本。安装会同时带上轻量的 FastAPI、Uvicorn 与 HTTPX Web 依赖。
 
 ```bash
 cd /path/to/Stardew
@@ -250,14 +284,21 @@ document = parse_loaded_save(loaded, redact=False)
 ```text
 src/stardew_save_tool/
 ├── cli.py          # 直接报告入口，以及 validate / find 辅助命令
-├── loader.py       # 定位、解压、安全校验、XML 解析
+├── loader.py       # 路径/内存加载、解压、安全校验、XML 解析
 ├── xmlutil.py      # 命名空间与 .NET 字典序列化辅助
 ├── parser.py       # 规范化玩家、世界和进度分析
 ├── data.py         # 版本化基础游戏清单与阈值
 ├── localization.py # 双语中文展示词典与组合名称处理
 ├── reporting.py    # Markdown / JSON / 自包含 HTML
 ├── models.py       # 加载阶段值对象
-└── errors.py       # 面向调用者的异常类型
+├── errors.py       # 面向调用者的异常类型
+└── web/
+    ├── app.py      # Web 路由、全内存报告、隐藏 Agent API
+    ├── settings.py # 服务端 Agent 配置与 URL 脱敏
+    ├── security.py # Session、CSRF 与登录限速
+    ├── wiki.py     # 英文官方 Stardew Valley Wiki 检索与正文清理
+    ├── llm.py      # OpenAI-compatible 模型客户端
+    └── static/     # 无构建步骤的响应式页面与本地预测器
 ```
 
 测试使用一个覆盖 1.6 多人、玩家历史、武器/附魔、服装、机器、箱子、作物、树木、资源块、鱼塘、宠物碗、动物、特别订单、区域天气、Options、博物馆和模组 ID 的合成存档，并额外验证压缩、目录发现、脱敏和危险 XML 拒绝。开发回归还交叉读取约 9.8 万元素的 1.3 五人联机存档与约 12 万元素的 1.6.8 存档。
@@ -272,13 +313,20 @@ PYTHONPATH=src python3 -m unittest discover -s tests -v
 python3 -m unittest discover -s tests -v
 ```
 
+包含 Web 与 Agent 帮助模块的完整测试：
+
+```bash
+python3 -m pip install -e '.[test]'
+python3 -m pytest -q
+```
+
 ## 与 Stardew Checkup 的关系
 
 参考项目非常适合浏览器中快速检查，且多年积累了大量准确的里程碑逻辑。本项目保留了它最有价值的思路：版本化清单、多人最佳进度、把“还缺什么”放在结果核心。重构后的区别是：
 
 - Python CLI，可批处理、自动化和接入其他程序；
 - 核心结果是稳定字典/JSON，而不是直接拼 HTML；
-- 加载、解析、分析、渲染分层，不依赖 jQuery/DOM；
+- Python 加载、解析、分析、渲染层不依赖 jQuery/DOM；
 - 支持 Markdown、JSON、自包含 HTML 三种输出；
 - 默认保留模组未知项并提供 XML 结构诊断；
 - 增加压缩上限、DTD/实体拒绝、脱敏和默认不覆盖等本地工具保护。

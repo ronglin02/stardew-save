@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "stardew-save-tool"
-version = "0.3.3"
-description = "A detailed, offline Stardew Valley save reader and report generator"
+version = "0.4.0"
+description = "A private Stardew Valley save reader, predictor, and personal web workbench"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
@@ -14,6 +14,7 @@ keywords = ["stardew-valley", "save", "xml", "report"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Environment :: Console",
+  "Environment :: Web Environment",
   "License :: OSI Approved :: MIT License",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.10",
@@ -21,16 +22,31 @@ classifiers = [
   "Programming Language :: Python :: 3.12",
   "Topic :: Games/Entertainment",
 ]
-dependencies = []
+dependencies = [
+  "fastapi>=0.115,<1",
+  "httpx>=0.27,<1",
+  "uvicorn>=0.30,<1",
+]
+
+[project.urls]
+Repository = "https://github.com/ronglin02/stardew"
 
 [project.scripts]
 stardew-save = "stardew_save_tool.cli:main"
+stardew-web = "stardew_save_tool.web.app:main"
+
+[project.optional-dependencies]
+test = ["pytest>=8,<10"]
 
 [tool.setuptools]
 package-dir = {"" = "src"}
+include-package-data = true
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"stardew_save_tool.web" = ["static/*", "static/**/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

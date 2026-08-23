@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="解析并预测星露谷物语存档，支持 HTML、Markdown、JSON 报告">
+<title>榕林的星露谷小工具</title><link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/common/site.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="brand-group">
+    <a class="brand" href="/"><span class="brand-mark">SV</span><span>榕林的星露谷小工具</span></a>
+    <button class="agent-entry" type="button" data-agent-entry aria-label="双击打开山谷助手" title="山谷助手">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20v-8m0 2.2c-4.2.1-6.8-2.2-7.2-6.5 4.1-.3 6.8 1.8 7.2 6.5Zm0-2.8c.4-3.8 2.8-5.8 6.5-5.7-.1 3.8-2.3 5.8-6.5 5.7Z"/><path d="m18.7 15.8.45 1.05 1.05.45-1.05.45-.45 1.05-.45-1.05-1.05-.45 1.05-.45.45-1.05Z"/></svg>
+    </button>
+  </div>
+  <nav aria-label="主导航"><a class="active" href="/">存档解析</a><a href="/predictor">存档预测</a></nav>
+</header>
+<main class="tool-main">
+  <div class="page-shell parser-shell">
+    <section class="card parser-card" aria-labelledby="parser-title">
+      <div class="card-title"><div><h1 id="parser-title">存档解析</h1><p>选择与存档目录同名的完整存档文件，不要选择 SaveGameInfo。</p></div></div>
+      <label class="dropzone" id="dropzone">
+        <input id="save-file" type="file" aria-label="选择星露谷完整存档文件">
+        <span class="drop-icon" aria-hidden="true">📄</span>
+        <strong>选择存档，或拖到这里</strong>
+        <small>XML / gzip / zlib / deflate · 最大 64 MiB</small>
+        <span id="file-name" class="file-name" hidden></span>
+      </label>
+      <div class="options" aria-label="报告选项">
+        <label class="option"><input type="radio" name="detail" value="summary" checked><span>精简规划版</span></label>
+        <label class="option"><input type="radio" name="detail" value="full"><span>复杂详细版</span></label>
+        <label class="option privacy-toggle"><input id="redact" type="checkbox"><span>隐藏姓名、路径与多人 ID</span></label>
+      </div>
+      <button class="primary" id="parse-button" type="button" disabled>开始解析</button>
+      <div id="parse-status" class="status" role="status" aria-live="polite"></div>
+      <p class="privacy-note">存档仅在内存中处理，请求完成后立即释放，不会写入服务器硬盘。</p>
+    </section>
+    <section id="results" class="card results" aria-labelledby="result-title">
+      <div class="result-head"><div><h2 id="result-title">解析结果</h2><p id="result-subtitle"></p></div><button class="ghost" id="new-file" type="button">解析另一份</button></div>
+      <div class="summary-chips" id="summary-chips"></div>
+      <div class="downloads">
+        <button class="download-button" data-format="html" type="button">◫ 下载 HTML</button>
+        <button class="download-button" data-format="md" type="button">M↓ 下载 Markdown</button>
+        <button class="download-button" data-format="json" type="button">{ } 下载 JSON</button>
+      </div>
+      <iframe id="preview" class="preview-frame" title="HTML 报告预览" sandbox=""></iframe>
+    </section>
+  </div>
+</main>
+<footer class="site-footer"><span>榕林的星露谷小工具</span><a href="https://github.com/ronglin02/stardew" target="_blank" rel="noreferrer">GitHub · ronglin02/stardew</a></footer>
+<script src="/static/common/secret-entry.js" defer></script>
+<script src="/static/common/parser.js" defer></script>
+</body>
+</html>

@@ -18,3 +18,7 @@ report.md
 plan.md
 
 example/
+
+# Personal web-server state (contains the Agent API key).
+data/
+.edge-temp/
