@@ -7,11 +7,13 @@ import unittest
 import zlib
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from xml.etree import ElementTree
 
 from stardew_save_tool.errors import SaveFormatError, SaveTooLargeError
 from stardew_save_tool.cli import main
 from stardew_save_tool.loader import load_save
-from stardew_save_tool.parser import parse_loaded_save, parse_save
+from stardew_save_tool.parser import _parse_bundles, parse_loaded_save, parse_save
+from stardew_save_tool.xmlutil import child
 from stardew_save_tool.reporting import render_html, render_json, render_markdown
 
 
@@ -19,6 +21,31 @@ FIXTURE = Path(__file__).parent / "fixtures" / "sample_1_6.xml"
 
 
 class ParserTests(unittest.TestCase):
+    def test_community_center_bundles_are_read_from_location_and_collapsed(self) -> None:
+        root = ElementTree.fromstring("""
+        <SaveGame>
+          <bundleData>
+            <item><key><string>Pantry/0</string></key><value><string>Spring Crops//24 1 0 188 1 0 190 1 0 192 1 0/0///春季作物</string></value></item>
+            <item><key><string>Pantry/4</string></key><value><string>Animal//186 1 0 182 1 0 174 1 0 438 1 0 440 1 0 442 1 0/4/5//动物</string></value></item>
+          </bundleData>
+          <locations><GameLocation><name>CommunityCenter</name>
+            <bundles>
+              <item><key><int>0</int></key><value><ArrayOfBoolean><boolean>true</boolean><boolean>true</boolean><boolean>false</boolean><boolean>false</boolean><boolean>false</boolean><boolean>false</boolean><boolean>false</boolean><boolean>false</boolean><boolean>false</boolean><boolean>false</boolean><boolean>false</boolean><boolean>false</boolean></ArrayOfBoolean></value></item>
+              <item><key><int>4</int></key><value><ArrayOfBoolean><boolean>true</boolean><boolean>true</boolean><boolean>true</boolean><boolean>true</boolean><boolean>true</boolean><boolean>false</boolean><boolean>false</boolean><boolean>false</boolean><boolean>false</boolean><boolean>false</boolean><boolean>false</boolean><boolean>false</boolean><boolean>false</boolean><boolean>false</boolean><boolean>false</boolean><boolean>false</boolean><boolean>false</boolean><boolean>false</boolean></ArrayOfBoolean></value></item>
+            </bundles>
+            <bundleRewards><item><key><int>4</int></key><value><boolean>true</boolean></value></item></bundleRewards>
+          </GameLocation></locations>
+        </SaveGame>
+        """)
+        bundles = _parse_bundles(root, child(root, "locations"))
+        spring, animal = bundles
+        self.assertEqual((spring["room"], spring["name"], spring["completed_slots"], spring["slots"]), ("Pantry", "Spring Crops", 2, 4))
+        self.assertEqual((spring["required_slots"], spring["complete"], spring["raw_slots"]), (4, False, 12))
+        self.assertEqual([item["donated"] for item in spring["items"]], [True, True, False, False])
+        self.assertEqual((animal["completed_slots"], animal["slots"], animal["required_slots"]), (5, 6, 5))
+        self.assertTrue(animal["complete"])
+        self.assertTrue(animal["reward_collected"])
+
     def test_detailed_parse(self) -> None:
         doc = parse_save(FIXTURE)
         host = doc["players"][0]
@@ -60,6 +87,8 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(doc["world"]["parameters"]["treasure_totems_used"], 3)
         self.assertEqual(doc["world"]["options"]["musicVolumeLevel"], 0.75)
         self.assertEqual(doc["world"]["base_villagers_present"], ["Leah"])
+        self.assertEqual(doc["world"]["bundles"][0]["id"], "0")
+        self.assertEqual(doc["world"]["bundles"][0]["slots"], 2)
         self.assertFalse(doc["perfection"]["is_exact"])
         self.assertEqual(doc["progress"]["island_upgrades"]["purchased"], 1)
         self.assertEqual(doc["progress"]["grandpa"]["current_candles"], 3)
@@ -77,17 +106,20 @@ class ParserTests(unittest.TestCase):
     def test_renderers(self) -> None:
         doc = parse_save(FIXTURE)
         markdown = render_markdown(doc)
-        self.assertIn("# 星露谷物语双语中文存档报告", markdown)
-        self.assertIn("防风草（Parsnip）", markdown)
+        self.assertIn("# 星露谷物语精简规划报告", markdown)
+        self.assertIn("作物、果树与生产机器", markdown)
+        self.assertIn("当前作物状态", markdown)
+        self.assertIn("设备放置情况", markdown)
         self.assertNotIn("NPC 名册（完整）", markdown)
         full_markdown = render_markdown(doc, detail="full")
         self.assertIn("太阳鱼（Sunfish）", full_markdown)
         self.assertIn("NPC 名册（完整）", full_markdown)
-        self.assertIn("生产机器状态", full_markdown)
-        self.assertIn("特别订单与团队共享", markdown)
-        self.assertIn("世界参数与游戏设置", markdown)
-        self.assertIn("尚未钓到的基础鱼种", full_markdown)
-        self.assertIn('"schema_version": "1.1"', render_json(doc))
+        self.assertIn("邮件标记（完整）", full_markdown)
+        self.assertIn("地点明细", full_markdown)
+        self.assertIn("特别订单", markdown)
+        self.assertIn("世界参数与游戏设置", full_markdown)
+        self.assertIn("尚未烹饪", full_markdown)
+        self.assertIn('"schema_version": "1.2"', render_json(doc))
         html = render_html(doc)
         self.assertIn("<!doctype html>", html)
         self.assertIn("<table>", html)
@@ -101,15 +133,17 @@ class ParserTests(unittest.TestCase):
                 self.assertEqual(main([str(FIXTURE), "-o", str(detailed), "--full"]), 0)
             summary_text = summary.read_text(encoding="utf-8")
             detailed_text = detailed.read_text(encoding="utf-8")
-            self.assertIn("报告级别：摘要", summary_text)
+            self.assertIn("报告级别：精简（规划上下文）", summary_text)
             self.assertNotIn("NPC 名册（完整）", summary_text)
+            self.assertIn("设备放置情况", summary_text)
             self.assertIn("报告级别：详细", detailed_text)
             self.assertIn("NPC 名册（完整）", detailed_text)
+            self.assertIn("邮件标记（完整）", detailed_text)
 
         terminal = io.StringIO()
         with redirect_stdout(terminal):
             self.assertEqual(main([str(FIXTURE), "-o", "-"]), 0)
-        self.assertIn("报告级别：摘要", terminal.getvalue())
+        self.assertIn("报告级别：精简（规划上下文）", terminal.getvalue())
 
     def test_cli_has_no_legacy_report_syntax(self) -> None:
         with redirect_stderr(io.StringIO()):

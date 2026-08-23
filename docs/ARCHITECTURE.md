@@ -117,7 +117,7 @@ Stardew 存档由 .NET XML 序列化器产生，同一概念经常有包装层�
 
 Markdown 是主渲染格式。HTML 先生成同一份 Markdown，再由内置、受限转换器转换报告会使用的标题、列表、表格、引用、粗体和行内代码，最后嵌入 CSS。这样三种格式不会各自重新计算进度。
 
-`detail="summary"` 是默认值，不会重新解析，而是在渲染阶段省略：完整邮件、事件、Stats、ModData、缺失配方、所有出货、玩家历史、地点坐标/箱子内容以及完整游戏设置。CLI 的 `--full` 映射到 `detail="full"`。JSON 始终输出完整规范化数据，因为程序消费者不应收到依展示选项裁剪的结构。
+`detail="summary"` 是默认值，生成面向日程规划的受限上下文：保留玩家进度、收集包、技能、装备、社交、任务、农场作物状态、生产/灌溉设备坐标、建筑/动物、农场箱子库存和特别订单；省略邮件、事件、Stats、ModData、游戏设置、NPC 名册、无关地点逐格对象和原始世界状态。CLI 的 `--full` 映射到 `detail="full"`，恢复完整审计级 Markdown/HTML 数据导出。JSON 始终输出完整规范化数据，因为程序消费者不应收到依展示选项裁剪的结构。
 
 ### `localization.py`
 
@@ -132,7 +132,7 @@ Markdown 是主渲染格式。HTML 先生成同一份 Markdown，再由内置、
 1. 在真实或合成 fixture 中加入对应 XML，先确认节点位于玩家还是世界。
 2. 在 `parser.py` 增加 `_parse_festival_records(element)`，返回只含 JSON 基础类型的数据。
 3. 将结果挂在 `player["festivals"]` 或根级 `world/progress`，避免塞进无关的 `stats`。
-4. 在 `reporting.py` 增加表格；完整原始列表只在 `detail == "full"` 时输出。
+4. 在 `reporting.py` 增加表格；将会影响日程或完美度决策的内容加入默认精简规划报告，其余原始列表保留给 `detail == "full"` 和 JSON。
 5. 在 `tests/test_tool.py` 同时断言规范化字段、Markdown 关键词和 JSON 可序列化。
 6. 若内容因版本改变，将事实放进 `data.py` 的版本函数，而不是在渲染器判断版本。
 7. 更新 `REPORT_SCHEMA.md`。

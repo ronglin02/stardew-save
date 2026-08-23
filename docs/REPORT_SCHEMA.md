@@ -8,7 +8,7 @@ Markdown/HTML 默认使用双语中文展示名称，例如 `太阳鱼（Sunfish
 
 | 字段 | 类型 | 含义 |
 | --- | --- | --- |
-| `schema_version` | string | 当前为 `1.1` |
+| `schema_version` | string | 当前为 `1.2` |
 | `generated_at` | ISO-8601 string | 报告生成时间，含本地时区 |
 | `metadata` | object | 文件来源、压缩、大小、哈希和脱敏状态 |
 | `save` | object | 农场、版本、日期、天气和玩家数 |
@@ -229,7 +229,9 @@ Markdown/HTML 默认使用双语中文展示名称，例如 `太阳鱼（Sunfish
 
 ### `community_center`
 
-记录 Joja 会员状态、六个房间邮件标记、完成房间数、是否看过重开庆典和路线完成判断。自定义收集包的具体物品要求不从游戏内容包载入；原始槽位进度在 `world.bundles`。
+记录 Joja 会员状态、六个房间完成状态、完成房间数、完成收集包数、是否看过重开庆典和路线完成判断。优先使用 `CommunityCenter.bundles` 的实时状态；旧版或未保存该节点的存档才回退到房间邮件标记。
+
+`world.bundles[]` 同时保留收集包 ID、房间、名称、已填项目数、项目槽位数、所需项目数、完成状态和奖励领取状态；`items[]` 给出每个物品的 ID、数量、品质和 `donated` 状态。1.6 中部分存档会把每个 `物品/数量/品质` 三元组序列化为三个布尔值；解析器按 `bundleData` 还原为一个项目槽位，避免把献祭数量错误放大三倍。
 
 ### `island_upgrades`
 

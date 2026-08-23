@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+from collections import Counter
 import html
 import json
 import re
 from typing import Any
 
-from .data import MONEY_MILESTONES
+from .data import ITEM_NAMES, MONEY_MILESTONES
 from .localization import bilingual
 
 
@@ -102,6 +103,9 @@ class MarkdownReport:
         self.line()
 
     def render(self) -> str:
+        if self.detail == "summary":
+            return self._render_planning_report()
+
         save = self.doc["save"]
         meta = self.doc["metadata"]
         date = save["date"]
@@ -172,6 +176,365 @@ class MarkdownReport:
         ])
         return "\n".join(self.lines).rstrip() + "\n"
 
+    def _render_planning_report(self) -> str:
+        """Render the bounded default report used as planning context.
+
+        The JSON document remains lossless and ``--full`` exposes the complete
+        audit-style Markdown/HTML report.  The default report intentionally
+        keeps only decision-relevant progress, inventories, farm state, crop
+        status, and equipment placement.
+        """
+
+        save = self.doc["save"]
+        date = save["date"]
+        host = self.doc["players"][0] if self.doc["players"] else None
+        self.heading(1, f"星露谷物语精简规划报告：{save['farm_name']} 农场")
+        self.line(f"> 生成时间：{self.doc['generated_at']}  ")
+        self.line(f"> 数据结构版本：{self.doc['schema_version']}；报告级别：精简（规划上下文）")
+        self.line()
+        self.line("此版保留日程与完美度规划需要的状态、当前作物状态和生产/灌溉设备坐标；`--full` 可导出完整审计数据。")
+        self.line()
+        self.heading(2, "目录")
+        self.bullets([
+            "[当前状态](#当前状态)", "[完美度估算](#完美度估算)", "[里程碑与系统进度](#里程碑与系统进度)",
+            "[玩家规划信息](#玩家规划信息)", "[收集与配方目标](#收集与配方目标)",
+            "[农场运营与库存](#农场运营与库存)", "[特别订单](#特别订单)",
+        ])
+        self.heading(2, "当前状态")
+        status_rows: list[list[Any]] = [
+            ["农场 / 类型", f"{save['farm_name']} / {_bi(save['farm_type'])}"],
+            ["日期", f"第 {date['year']} 年 {date['season_zh']} 第 {date['day']} 日，{save['time_of_day']:04d}"],
+            ["天气 / 每日运气", f"{'雨' if save['weather']['raining'] else '晴/其他'} / {save['weather']['daily_luck']}"],
+            ["游戏版本", f"{save['game_version']} {save['game_version_label']}".strip()],
+        ]
+        if host:
+            vitals = host["vitals"]
+            status_rows.extend([
+                ["当前 / 累计收入", f"{vitals['money']:,}g / {vitals['total_money_earned']:,}g"],
+                ["体力 / 生命", f"{vitals['stamina']}/{vitals['max_stamina']}；{vitals['health']}/{vitals['max_health']}"],
+                ["房屋 / 矿井", f"升级 {vitals['house_upgrade_level']} / 最深 {vitals['deepest_mine_level']}"],
+            ])
+        self.table(["项目", "值"], status_rows)
+        self._perfection()
+        self._progress()
+        self._planning_players()
+        self._planning_collections()
+        self._planning_farm()
+        self._planning_orders()
+        self.heading(2, "使用边界")
+        self.bullets([
+            "已省略邮件、事件、原始统计、游戏设置、世界状态 ID、NPC 名册、装饰物和非农场地点的逐格坐标。",
+            "如需程序级完整数据，请导出 `.json`；如需日程规划，直接把本报告作为上下文即可。",
+        ])
+        return "\n".join(self.lines).rstrip() + "\n"
+
+    def _planning_players(self) -> None:
+        self.heading(2, "玩家规划信息")
+        for index, player in enumerate(self.doc["players"], 1):
+            identity, vitals = player["identity"], player["vitals"]
+            self.heading(3, f"{index}. {identity['name']}")
+            self.table(["项目", "值"], [
+                ["身份", "主机" if identity["role"] == "host" else "联机农场工"],
+                ["配偶 / 房屋", f"{_bi(identity['spouse']) or '无'} / 升级 {vitals['house_upgrade_level']}"],
+                ["齐钻 / 矿井", f"{vitals['qi_gems']} / {vitals['deepest_mine_level']}"],
+                ["背包", f"{player['inventory']['used_slots']}/{player['inventory']['slot_count']} 槽"],
+            ])
+            self.heading(4, "技能、精通与装备")
+            self.table(["技能", "等级", "经验", "距 10 级"], [
+                [_bi(row["name"]), row["calculated_level"], f"{row['xp']:,}", f"{row['xp_to_level_10']:,}"]
+                for row in player["skills"]
+            ])
+            self.line(f"精通经验：**{player['mastery']['xp']:,}**；已领精通：**{player['mastery']['perk_count']}/5**；职业：" +
+                      ("、".join(str(_bi(row["name"])) for row in player["professions"]) or "无"))
+            self.line()
+            equipment_rows: list[list[Any]] = []
+            for slot, value in player["equipment"].items():
+                for item in value if isinstance(value, list) else [value]:
+                    equipment_rows.append([slot, _item_name(item), _item_extra(item)])
+            self.table(["装备栏", "物品", "关键属性"], equipment_rows)
+
+            self.heading(4, "当前背包")
+            self.table(["物品", "数量", "品质", "关键属性"], [
+                [_item_name(item), item["stack"], item["quality"], _item_extra(item)]
+                for item in player["inventory"]["items"]
+            ])
+
+            self.heading(4, "星之果实、钥匙与怪物目标")
+            drops, powers, monsters = player["stardrops"], player["powers"], player["monsters"]
+            self.table(["项目", "进度 / 状态"], [
+                ["星之果实", f"{drops['marker_count']}/7；缺少：" + "、".join(row["description"] for row in drops["missing"])],
+                ["关键能力", "、".join(name for name, owned in (
+                    ("放大镜", powers["has_magnifying_glass"]), ("生锈钥匙", powers["has_rusty_key"]),
+                    ("头骨钥匙", powers["has_skull_key"]), ("齐先生会员卡", powers["has_club_card"]),
+                    ("黑暗护身符", powers["has_dark_talisman"]), ("魔法墨水", powers["has_magic_ink"]),
+                ) if owned) or "无"],
+            ])
+            self.table(["怪物目标", "当前/目标", "还差"], [
+                [_bi(row["name"]), f"{row['count']}/{row['target']}", row["remaining"]]
+                for row in monsters["goals"] if not row["complete"]
+            ])
+
+            self.heading(4, "社交与当前任务")
+            self.table(["NPC", "心数", "本周礼物", "今日交谈"], [
+                [_bi(row["name"]), row["hearts"], row["gifts_this_week"], row["talked_today"]]
+                for row in player["friendships"]
+            ])
+            self.table(["任务", "目标", "进度", "剩余天数", "奖励"], [
+                [row["title"], _bi(row.get("target", "") or row.get("monster_name", "")),
+                 f"{row.get('number_killed', row.get('requested_count', '—'))}/{row.get('number_to_kill', '—')}",
+                 row["days_left"], row.get("reward_description", "") or f"{row['money_reward']}g"]
+                for row in player["quests"] if not row["completed"]
+            ])
+
+    def _planning_collections(self) -> None:
+        self.heading(2, "收集与配方目标")
+        rows: list[list[Any]] = []
+        for player in self.doc["players"]:
+            recipes, collections = player["recipes"], player["collections"]
+            cooking, crafting = recipes["cooking"], recipes["crafting"]
+            fishing, shipping = collections["fishing_summary"], collections["shipping_summary"]
+            player_name = player["identity"]["name"]
+            rows.extend([
+                [player_name, "烹饪", cooking["base_cooked_count"], cooking["base_total"], cooking["base_total"] - cooking["base_cooked_count"]],
+                [player_name, "制作", crafting["base_crafted_count"], crafting["base_total"], crafting["base_total"] - crafting["base_crafted_count"]],
+                [player_name, "基础钓鱼", fishing["base_caught"], fishing["base_total"], fishing["base_total"] - fishing["base_caught"]],
+                [player_name, "基础出货", shipping["base_shipped"], shipping["base_total"], shipping["base_total"] - shipping["base_shipped"]],
+            ])
+        museum = self.doc["world"]["museum"]
+        rows.append(["全局", "博物馆", museum["donated_count"], museum["base_total"], museum["base_total"] - museum["donated_count"]])
+        self.table(["玩家", "目标", "当前", "总数", "未完成"], rows)
+
+        self.heading(3, "未完成收集包")
+        rows: list[list[Any]] = []
+        for bundle in self.doc["world"]["bundles"]:
+            if bundle["complete"]:
+                continue
+            remaining = max(0, bundle.get("required_slots", bundle["slots"]) - bundle["completed_slots"])
+            missing = [item for item in bundle.get("items", []) if not item["donated"]]
+            item_text = "、".join(self._planning_bundle_item(item) for item in missing)
+            if len(missing) > remaining:
+                item_text = f"还需任选 {remaining} 项：{item_text}"
+            rows.append([
+                _bi(bundle.get("room", "")), bundle.get("localized_name") or _bi(bundle.get("name", "")),
+                f"{bundle['completed_slots']}/{bundle['required_slots']}", item_text or "存档未提供物品定义",
+            ])
+        self.table(["房间", "收集包", "进度", "待补物品"], rows)
+
+    def _planning_bundle_item(self, item: dict[str, Any]) -> str:
+        if item.get("id") == "-1":
+            return f"{item.get('amount', 0):,}g"
+        quality = {1: "银星", 2: "金星", 4: "铱星"}.get(item.get("quality", 0), "")
+        suffix = f"（{quality}）" if quality else ""
+        return f"{_bi(item.get('name', ''))} ×{item.get('amount', 1)}{suffix}"
+
+    def _planning_farm(self) -> None:
+        world = self.doc["world"]
+        self.heading(2, "农场运营与库存")
+        self.heading(3, "建筑与动物")
+        self.table(["建筑", "坐标", "入住/容量", "施工/升级", "专属状态"], [
+            [_bi(row["type"]), row["tile"], f"{row['current_occupants']}/{row['max_occupants']}",
+             f"{row['construction_days_left']}/{row.get('upgrade_days_left', 0)}", self._planning_building_special(row)]
+            for row in world["buildings"]
+        ])
+        unique_animals = list({row["id"]: row for row in world["animals"] + world["pets"] if row.get("id")}.values())
+        self.table(["名称", "类型", "好感", "快乐", "饱食", "当前产物"], [
+            [row["name"], _bi(row["type"]), row["friendship"], row["happiness"], row["fullness"],
+             _bi(ITEM_NAMES.get(str(row["current_produce"]), row["current_produce"]))]
+            for row in unique_animals
+        ])
+
+        relevant_locations = [
+            row for row in world["locations"]
+            if row["name"] in {"Farm", "FarmHouse", "FarmCave", "Greenhouse", "IslandWest", "IslandFarmHouse"}
+        ]
+        self.heading(3, "作物、果树与生产机器")
+        crop_rows: list[list[Any]] = []
+        machine_rows: list[list[Any]] = []
+        for location in relevant_locations:
+            grouped_crops: dict[str, list[dict[str, Any]]] = {}
+            for crop in location.get("crops", []):
+                grouped_crops.setdefault(crop["harvest_name"], []).append(crop)
+            crop_rows.extend([
+                [_bi(location["name"]), _bi(name), len(rows), sum(bool(row.get("fully_grown")) for row in rows), sum(bool(row.get("dead")) for row in rows)]
+                for name, rows in sorted(grouped_crops.items())
+            ])
+            grouped_machines = Counter(_item_name(row) for row in location.get("machines", []))
+            for name, count in sorted(grouped_machines.items(), key=lambda row: str(row[0])):
+                machines = [row for row in location.get("machines", []) if _item_name(row) == name]
+                machine_rows.append([
+                    _bi(location["name"]), name, count,
+                    sum(bool(row.get("ready_for_harvest")) for row in machines),
+                    sum(bool(row.get("held_object")) and not row.get("ready_for_harvest") for row in machines),
+                ])
+        self.table(["地点", "作物", "数量", "成熟", "死亡"], crop_rows)
+        self.table(["地点", "机器", "数量", "可收取", "加工中"], machine_rows)
+
+        self.heading(3, "当前作物状态")
+        self.table(["地点", "作物", "数量", "生长状态", "土壤 / 肥料", "种植区域"], self._planning_crop_rows(relevant_locations))
+
+        self.heading(3, "设备放置情况")
+        self.line("含生产机器、洒水器、避雷针、乌鸦稻草人和采集器；箱子位置与内容见下一节。坐标为游戏地图格坐标。")
+        self.line()
+        equipment_locations = [
+            row for row in world["locations"]
+            if row["name"] in {"Farm", "FarmHouse", "FarmCave", "Greenhouse", "IslandWest", "IslandFarmHouse", "BusStop", "Cellar"}
+        ]
+        self.table(["地点", "设备", "数量", "坐标", "状态"], self._planning_equipment_rows(equipment_locations))
+
+        self.heading(3, "农场箱子与库存")
+        chest_rows: list[list[Any]] = []
+        for location in relevant_locations:
+            for chest in location.get("chests", []):
+                chest_rows.append([
+                    _bi(location["name"]), chest.get("tile", ""), chest["item_count"], self._planning_chest_contents(chest["items"]),
+                ])
+        self.table(["地点", "坐标", "物品种类", "内容（已合并同类堆叠）"], chest_rows)
+
+    def _planning_crop_rows(self, locations: list[dict[str, Any]]) -> list[list[Any]]:
+        """Group same-state crops so the default report remains usable as LLM context."""
+
+        groups: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
+        for location in locations:
+            for crop in location.get("crops", []):
+                key = (
+                    location["name"], crop.get("harvest_name", ""), crop.get("current_phase"),
+                    crop.get("day_of_current_phase"), crop.get("fully_grown", False),
+                    crop.get("dead", False), crop.get("soil_state"), crop.get("fertilizer", ""),
+                    tuple(crop.get("phase_days", [])),
+                )
+                groups.setdefault(key, []).append(crop)
+
+        rows: list[list[Any]] = []
+        for key, crops in sorted(groups.items(), key=lambda row: (str(row[0][0]), str(row[0][1]), row[0][2] or -1)):
+            location, name, phase, day, fully_grown, dead, soil_state, fertilizer, phase_days = key
+            rows.append([
+                _bi(location), _bi(name), len(crops),
+                self._planning_crop_status(phase, day, fully_grown, dead, list(phase_days)),
+                self._planning_soil_status(soil_state, fertilizer), self._planning_tile_span(crops),
+            ])
+        return rows
+
+    @staticmethod
+    def _planning_crop_status(
+        phase: Any, day: Any, fully_grown: bool, dead: bool, phase_days: list[Any],
+    ) -> str:
+        if dead:
+            return "已枯死"
+        if fully_grown:
+            return "可收获"
+        if phase is None:
+            return "生长中（阶段信息未记录）"
+        phase_total = len(phase_days)
+        phase_length = phase_days[phase] if isinstance(phase, int) and 0 <= phase < phase_total else None
+        phase_text = f"第 {phase + 1}/{phase_total} 阶段" if isinstance(phase, int) and phase_total else f"阶段 {phase}"
+        if isinstance(day, int) and isinstance(phase_length, int) and phase_length > 0:
+            phase_text += f"，阶段内第 {day + 1}/{phase_length} 天"
+        elif isinstance(day, int):
+            phase_text += f"，阶段内第 {day + 1} 天"
+        return "生长中（" + phase_text + "）"
+
+    @staticmethod
+    def _planning_soil_status(soil_state: Any, fertilizer: Any) -> str:
+        parts = [f"土壤状态 {soil_state}" if soil_state not in (None, "") else "土壤状态未记录"]
+        if fertilizer not in (None, "", "0", "(O)0"):
+            parts.append(f"肥料 {fertilizer}")
+        return "；".join(parts)
+
+    @staticmethod
+    def _planning_tile_span(rows: list[dict[str, Any]]) -> str:
+        tiles = [row.get("tile", []) for row in rows]
+        valid = [tile for tile in tiles if isinstance(tile, list) and len(tile) >= 2]
+        if not valid:
+            return "—"
+        xs, ys = [tile[0] for tile in valid], [tile[1] for tile in valid]
+        sample = "、".join(f"[{tile[0]}, {tile[1]}]" for tile in valid[:4])
+        suffix = "等" if len(valid) > 4 else ""
+        return f"x={min(xs)}–{max(xs)}，y={min(ys)}–{max(ys)}；示例 {sample}{suffix}"
+
+    def _planning_equipment_rows(self, locations: list[dict[str, Any]]) -> list[list[Any]]:
+        """List placed operational equipment, including non-big-craftable sprinklers."""
+
+        sprinkler_names = {"Sprinkler", "Quality Sprinkler", "Iridium Sprinkler"}
+        groups: dict[tuple[str, str], list[dict[str, Any]]] = {}
+        for location in locations:
+            for item in location.get("objects", []):
+                if item.get("name") == "Chest":
+                    continue
+                if not item.get("big_craftable") and item.get("name") not in sprinkler_names:
+                    continue
+                groups.setdefault((location["name"], item.get("name", "")), []).append(item)
+
+        rows: list[list[Any]] = []
+        for (location, name), items in sorted(groups.items(), key=lambda row: (str(row[0][0]), str(row[0][1]))):
+            ordered = sorted(items, key=lambda item: tuple(reversed(item.get("tile", []))))
+            coordinates = "、".join(
+                f"[{item['tile'][0]}, {item['tile'][1]}]"
+                for item in ordered if len(item.get("tile", [])) >= 2
+            ) or "—"
+            ready = sum(bool(item.get("ready_for_harvest")) for item in items)
+            processing = [item for item in items if item.get("held_object") and not item.get("ready_for_harvest")]
+            states: list[str] = []
+            if ready:
+                states.append(f"可收取 {ready}")
+            if processing:
+                products = Counter(str(_item_name(item["held_object"])) for item in processing)
+                states.append("加工中 " + "、".join(f"{product} ×{count}" for product, count in sorted(products.items())))
+            rows.append([_bi(location), _bi(name), len(items), coordinates, "；".join(states) or "空闲/无产物"])
+        return rows
+
+    def _planning_building_special(self, building: dict[str, Any]) -> str:
+        special = building.get("special") or {}
+        if not special:
+            return ""
+        if building.get("type") == "Fish Pond":
+            fish = _bi(special.get("fish_name", ""))
+            needed = _item_name(special.get("needed_item", {}))
+            output = _item_name(special.get("output", {}))
+            parts = [f"鱼种={fish}" if fish else ""]
+            if needed:
+                parts.append(f"需求={needed}")
+            if output:
+                parts.append(f"产物={output}")
+            return "；".join(parts)
+        if "watered" in special:
+            return f"已加水={_cell(special['watered'])}"
+        return "；".join(f"{key}={_compact(value)}" for key, value in special.items() if key not in {"pet_guid", "horse_id"})
+
+    def _planning_chest_contents(self, items: list[dict[str, Any]]) -> str:
+        grouped: dict[tuple[str, int], int] = {}
+        for item in items:
+            key = (str(_item_name(item)), item.get("quality", 0))
+            grouped[key] = grouped.get(key, 0) + item.get("stack", 0)
+        parts = []
+        quality_labels = {1: "银", 2: "金", 4: "铱"}
+        for (name, quality), count in sorted(grouped.items(), key=lambda row: row[0][0]):
+            label = f"{name} ×{count}"
+            if quality in quality_labels:
+                label += f"（{quality_labels[quality]}）"
+            parts.append(label)
+        return "、".join(parts)
+
+    def _planning_orders(self) -> None:
+        world = self.doc["world"]
+        team = world.get("team", {})
+        self.heading(2, "特别订单")
+        rows: list[list[Any]] = []
+        for category, orders in (("进行中", team.get("active_special_orders", [])), ("可接取", team.get("available_special_orders", []))):
+            for order in orders:
+                objectives = "；".join(
+                    f"{row.get('current_count', 0)}/{row.get('max_count', 0)} {_bi(row.get('drop_box_location', ''))}".strip()
+                    for row in order.get("objectives", [])
+                )
+                rewards = "；".join(
+                    str(row.get("amount") or row.get("gem_amount") or row.get("friendship_amount") or row.get("mail") or "")
+                    for row in order.get("rewards", [])
+                )
+                rows.append([
+                    category, order.get("name") or order.get("key", ""), _bi(order.get("requester", "")),
+                    _bi(order.get("duration", "")), order.get("due_date", ""), objectives, rewards,
+                ])
+        self.table(["类别", "订单", "委托人", "期限", "截止日值", "目标", "奖励"], rows)
+
     def _perfection(self) -> None:
         self.heading(2, "完美度估算")
         perfection = self.doc["perfection"]
@@ -193,9 +556,16 @@ class MarkdownReport:
         self.heading(2, "里程碑与系统进度")
         community = progress["community_center"]
         route = "Joja" if community["joja_member"] else "社区中心"
-        self.line(f"当前路线：**{route}**；社区中心房间：**{community['rooms_complete']}/6**；已观看重开庆典：**{_cell(community['reopening_seen'])}**。")
+        bundle_summary = (
+            f"；社区中心收集包：**{community['bundles_complete']}/{community['bundles_total']}**"
+            if community["bundles_total"] else ""
+        )
+        self.line(f"当前路线：**{route}**；社区中心房间：**{community['rooms_complete']}/6**{bundle_summary}；已观看重开庆典：**{_cell(community['reopening_seen'])}**。")
         self.line()
-        self.table(["房间", "邮件标记", "完成"], [[row["name"], row["flag"], row["complete"]] for row in community["rooms"]])
+        self.table(["房间", "收集包", "完成", "读取来源"], [
+            [row["name"], f"{row['bundles_complete']}/{row['bundle_count']}" if row["bundle_count"] else "—", row["complete"], "收集包状态" if row["completion_source"] == "bundle_state" else "邮件标记"]
+            for row in community["rooms"]
+        ])
 
         grandpa = progress["grandpa"]
         self.heading(3, "爷爷的评估")
@@ -665,8 +1035,10 @@ class MarkdownReport:
             self.heading(3, "已捐赠（完整）")
             self.table(["ID", "名称"], [[row["id"], _bi(row["name"])] for row in museum["donated"]])
         self.heading(3, "社区中心收集包原始进度")
-        self.table(["收集包 ID", "已填槽位", "总槽位", "完成"], [
-            [row["id"], row["completed_slots"], row["slots"], row["complete"]] for row in world["bundles"]
+        self.table(["房间", "收集包", "ID", "已填项目", "需要项目", "完成", "奖励已领"], [
+            [row.get("room", ""), row.get("localized_name") or _bi(row.get("name", "")), row["id"],
+             f"{row['completed_slots']}/{row['slots']}", row.get("required_slots", row["slots"]), row["complete"], row.get("reward_collected", False)]
+            for row in world["bundles"]
         ])
 
     def _diagnostics(self) -> None:

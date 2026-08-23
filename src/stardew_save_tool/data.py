@@ -633,4 +633,10 @@ def perfection_npcs_for_version(version: str) -> set[str]:
     return result
 
 
-ITEM_NAMES = {**BASIC_SHIPPING, **FISH, **EXTENDED_FAMILY_FISH, **COOKING_RECIPES, **MUSEUM_ARTIFACTS, **MUSEUM_MINERALS}
+# A few Community Center requirements (notably hay) are not shippable and so
+# do not occur in the shipping-oriented lists above.
+BUNDLE_ITEM_NAMES = _pairs("""
+178|Hay
+""")
+
+ITEM_NAMES = {**BASIC_SHIPPING, **FISH, **EXTENDED_FAMILY_FISH, **COOKING_RECIPES, **MUSEUM_ARTIFACTS, **MUSEUM_MINERALS, **BUNDLE_ITEM_NAMES}

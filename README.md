@@ -4,7 +4,7 @@
 
 本项目参考了 [MouseyPounds/stardew-checkup](https://github.com/MouseyPounds/stardew-checkup) 的检查范围和基础游戏清单，但没有把原来的单文件浏览器脚本直接翻译成 Python。实现被重新拆分为：安全加载、XML 辅助、规范化解析、进度分析和报告渲染五层，方便测试、维护和增加模组适配。
 
-> 当前版本：`0.3.0`。支持从 1.2 老存档到 1.6 系列的新统计/多人结构。默认生成易读摘要，加 `--full` 才展开审计级明细。对未知版本和模组字段采用“尽量读取、明确标记、不静默丢弃”的策略。
+> 当前版本：`0.3.3`。支持从 1.2 老存档到 1.6 系列的新统计/多人结构。默认生成适合交给大模型排日程的精简规划报告；加 `--full` 恢复完整审计级数据导出。对未知版本和模组字段采用“尽量读取、明确标记、不静默丢弃”的策略。
 
 ## 能读取什么
 
@@ -54,7 +54,7 @@ PYTHONPATH=src python3 -m stardew_save_tool --help
 stardew-save "/path/to/Saves/MyFarm_123456789"
 ```
 
-默认生成 `农场名_报告.html`，内容保留总览、进度、背包、关系、地点、建筑、动物和特别订单，但省略坐标级对象、完整缺失清单、邮件、事件、Stats、Options 等大体量审计数据。
+默认生成 `农场名_报告.html`，内容保留日程规划所需的进度、背包、关系、收集包、建筑/动物、农场箱子、当前作物状态与生产/灌溉设备坐标；省略邮件、事件、Stats、Options 和所有无关地点的逐格对象。
 
 指定输出文件时，格式由后缀自动判断：
 
@@ -64,13 +64,13 @@ stardew-save "/path/to/save" -o report.md
 stardew-save "/path/to/save" -o report.json
 ```
 
-### 2. 需要全部数据时加 `--full`
+### 2. 需要完整审计数据时加 `--full`
 
 ```bash
 stardew-save "/path/to/save" --full -o detailed-report.html
 ```
 
-详细版会列出完整缺失项目、邮件、事件、Stats、ModData、地点坐标、每台机器、箱子内容和游戏设置，可能达到数千行。JSON 始终包含完整结构，所以 `--full` 主要控制 Markdown/HTML 展示。
+默认精简版已经包含日程规划所需的日期、资金、完美度、社区中心、技能/装备、社交、任务、配方、收集进度、农场作物状态、设备坐标、建筑/动物、农场箱子库存和特别订单。`--full` 额外展开完整邮件、事件、Stats、ModData、游戏设置、NPC 名册、全部地点逐格对象、原始世界状态和完整缺失清单。JSON 始终包含完整结构，所以 `--full` 只控制 Markdown/HTML 展示。
 
 ### 3. 查找存档
 
@@ -142,7 +142,7 @@ stardew-save find [DIRECTORY] [--redact] [--max-size-mb N]
 | --- | --- |
 | `INPUT` | 完整存档文件，或包含完整存档的单个存档目录 |
 | `-o, --output` | 输出文件；`.html`、`.md`、`.json` 自动决定格式，使用 `-` 输出 Markdown |
-| `--full` | 展开所有缺失清单、邮件、事件、Stats、箱子、坐标和地点明细；默认省略 |
+| `--full` | 输出完整审计级报告：所有地点逐格对象、完整玩家/世界原始数据、邮件、事件、Stats、Options 等 |
 | `--redact` | 隐藏常见个人信息，适合分享 |
 | `--force` | 允许覆盖已有输出；默认拒绝覆盖 |
 | `--max-size-mb` | 输入文件和解压 XML 的安全上限，默认 64 MiB |
@@ -305,13 +305,13 @@ stardew-save "/path/to/save" --max-size-mb 128 -o report.md
 
 ### 为什么报告很长
 
-详细版的目标就是审计级明细。日常查看无需额外参数：
+摘要版适合日常查看：
 
 ```bash
 stardew-save "/path/to/save" -o summary.html
 ```
 
-确实需要逐坐标和全部原始标记时再运行：
+默认摘要已针对大模型日程规划保留农场库存、作物状态与设备坐标；需要完整审计数据时再运行：
 
 ```bash
 stardew-save "/path/to/save" --full -o detailed.html

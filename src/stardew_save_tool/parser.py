@@ -1256,6 +1256,92 @@ def _parse_world_parameters(root: Any) -> JSONDict:
     return result
 
 
+def _parse_bundles(root: Any, locations_node: Any) -> list[JSONDict]:
+    """Read Community Center bundle state and join it to ``bundleData``.
+
+    Save layouts differ here: older saves can put ``bundles`` directly under
+    ``SaveGame``, while current 1.6 saves keep it on the ``CommunityCenter``
+    location.  The latter was the reason a valid current save could produce an
+    empty bundle table.
+
+    Some 1.6 serializers retain one boolean for each token in the bundle's
+    ``item quantity quality`` triples.  ``bundleData`` is the authoritative
+    shape of an ingredient list, so use its first boolean per triple instead
+    of presenting three storage booleans as three donated items.
+    """
+
+    state_container = child(root, "bundles")
+    state_parent = root if state_container is not None else None
+    if state_container is None:
+        # Location nodes are usually named GameLocation, but examining direct
+        # children rather than relying on the runtime XML tag also covers
+        # serializer variants and modded subclasses.
+        for location in children(locations_node):
+            candidate = child(location, "bundles")
+            if candidate is None:
+                continue
+            state_container, state_parent = candidate, location
+            if child_text(location, "name") == "CommunityCenter":
+                break
+    if state_container is None:
+        return []
+
+    definitions: dict[str, tuple[str, str]] = {}
+    for source_key, value in dictionary_items(child(root, "bundleData")):
+        bundle_id = source_key.rsplit("/", 1)[-1]
+        definitions[bundle_id] = (source_key, first_leaf_text(value))
+    rewards = {
+        key: as_bool(first_leaf_text(value))
+        for key, value in dictionary_items(child(state_parent, "bundleRewards"))
+    }
+
+    bundles: list[JSONDict] = []
+    for bundle_id, value in dictionary_items(state_container):
+        raw_states = [as_bool(item) for item in leaf_values(value, {"boolean"})]
+        source_key, definition = definitions.get(bundle_id, ("", ""))
+        fields = definition.split("/") if definition else []
+        ingredient_tokens = fields[2].split() if len(fields) > 2 else []
+        ingredient_count = len(ingredient_tokens) // 3 if len(ingredient_tokens) % 3 == 0 else 0
+
+        # Without a bundle definition (old saves/custom data unavailable),
+        # raw storage slots remain the best available representation.
+        states = raw_states[:ingredient_count] if ingredient_count and len(raw_states) >= ingredient_count else raw_states
+        required_slots = ingredient_count or len(states)
+        if len(fields) > 4 and fields[4]:
+            required_slots = as_int(fields[4], required_slots)
+        required_slots = min(max(0, required_slots), len(states))
+        completed_slots = sum(states)
+        room = source_key.rsplit("/", 1)[0] if "/" in source_key else ""
+        name = fields[0] if fields else ""
+        localized_name = fields[6] if len(fields) > 6 and fields[6] else ""
+        ingredients: list[JSONDict] = []
+        for index in range(ingredient_count):
+            raw_id, amount, quality = ingredient_tokens[index * 3 : index * 3 + 3]
+            item_id = normalize_item_id(raw_id)
+            ingredients.append({
+                "id": item_id,
+                "raw_id": raw_id,
+                "name": data.ITEM_NAMES.get(item_id, raw_id),
+                "amount": as_int(amount, 1),
+                "quality": as_int(quality),
+                "donated": states[index] if index < len(states) else False,
+            })
+        bundles.append({
+            "id": bundle_id,
+            "room": room,
+            "name": name,
+            "localized_name": localized_name,
+            "slots": len(states),
+            "completed_slots": completed_slots,
+            "required_slots": required_slots,
+            "complete": bool(states) and completed_slots >= required_slots,
+            "reward_collected": rewards.get(bundle_id, False),
+            "raw_slots": len(raw_states),
+            "items": ingredients,
+        })
+    return sorted(bundles, key=lambda row: (0, int(row["id"])) if row["id"].lstrip("-").isdigit() else (1, row["id"]))
+
+
 def _parse_world(root: Any, version: str, redact: bool) -> JSONDict:
     locations_node = child(root, "locations")
     location_nodes = children(locations_node, "GameLocation")
@@ -1295,10 +1381,7 @@ def _parse_world(root: Any, version: str, redact: bool) -> JSONDict:
     museum_catalog = {**data.MUSEUM_ARTIFACTS, **data.MUSEUM_MINERALS}
     missing_museum = sorted(set(museum_catalog) - museum_ids, key=lambda item: museum_catalog[item])
 
-    bundles: list[JSONDict] = []
-    for key, value in dictionary_items(child(root, "bundles")):
-        states = [as_bool(v) for v in leaf_values(value, {"boolean"})]
-        bundles.append({"id": key, "slots": len(states), "completed_slots": sum(states), "complete": bool(states) and all(states)})
+    bundles = _parse_bundles(root, locations_node)
 
     completed_orders = sorted(set(leaf_values(first_descendant(root, "completedSpecialOrders"), {"string"})))
     world_state_ids = sorted(set(leaf_values(child(root, "worldStateIDs"), {"string"})))
@@ -1531,17 +1614,37 @@ def _system_progress(players: list[JSONDict], world: JSONDict) -> JSONDict:
     host = players[0] if players else None
     mail = set(host["mail_received"]) if host else set()
     events = set(host["events_seen"]) if host else set()
-    cc_rooms = {
-        "ccBoilerRoom": "锅炉房", "ccCraftsRoom": "工艺室", "ccPantry": "茶水间",
-        "ccFishTank": "鱼缸", "ccVault": "金库", "ccBulletin": "布告栏",
-    }
-    rooms = [{"flag": flag, "name": name, "complete": flag in mail} for flag, name in cc_rooms.items()]
+    cc_rooms = (
+        ("ccBoilerRoom", "锅炉房", "Boiler Room"),
+        ("ccCraftsRoom", "工艺室", "Crafts Room"),
+        ("ccPantry", "茶水间", "Pantry"),
+        ("ccFishTank", "鱼缸", "Fish Tank"),
+        ("ccVault", "金库", "Vault"),
+        ("ccBulletin", "布告栏", "Bulletin Board"),
+    )
+    rooms: list[JSONDict] = []
+    community_bundles: list[JSONDict] = []
+    for flag, name, room_key in cc_rooms:
+        bundle_rows = [row for row in world["bundles"] if row.get("room") == room_key]
+        community_bundles.extend(bundle_rows)
+        from_bundle_data = bool(bundle_rows)
+        bundles_complete = sum(row["complete"] for row in bundle_rows)
+        rooms.append({
+            "flag": flag,
+            "name": name,
+            "complete": bundles_complete == len(bundle_rows) if from_bundle_data else flag in mail,
+            "bundle_count": len(bundle_rows),
+            "bundles_complete": bundles_complete,
+            "completion_source": "bundle_state" if from_bundle_data else "mail_flag",
+        })
     island = host["powers"]["island_upgrades"] if host else []
     return {
         "community_center": {
             "joja_member": "JojaMember" in mail,
             "rooms": rooms,
             "rooms_complete": sum(row["complete"] for row in rooms),
+            "bundles_complete": sum(row["complete"] for row in community_bundles),
+            "bundles_total": len(community_bundles),
             "reopening_seen": "191393" in events,
             "route_complete": "191393" in events or all(row["complete"] for row in rooms),
         },
@@ -1596,7 +1699,7 @@ def parse_loaded_save(loaded: LoadedSave, *, redact: bool = False) -> JSONDict:
     }
     source_display = "<已隐藏>" if redact else str(loaded.source)
     result: JSONDict = {
-        "schema_version": "1.1",
+        "schema_version": "1.2",
         "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
         "metadata": {
             "source": source_display, "source_kind": loaded.source_kind, "compression": loaded.compression,

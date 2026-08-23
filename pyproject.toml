@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "stardew-save-tool"
-version = "0.3.0"
+version = "0.3.3"
 description = "A detailed, offline Stardew Valley save reader and report generator"
 readme = "README.md"
 requires-python = ">=3.10"
