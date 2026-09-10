@@ -35,16 +35,8 @@
     status.className = 'status';
   };
 
-  input.addEventListener('change', () => choose(input.files[0]));
-  ['dragenter', 'dragover'].forEach(name => dropzone.addEventListener(name, event => {
-    event.preventDefault();
-    dropzone.classList.add('dragging');
-  }));
-  ['dragleave', 'drop'].forEach(name => dropzone.addEventListener(name, event => {
-    event.preventDefault();
-    dropzone.classList.remove('dragging');
-  }));
-  dropzone.addEventListener('drop', event => choose(event.dataTransfer.files[0]));
+  SaveFile.bind({input, zone: dropzone, onFile: choose,
+    onError: error => { selectedFile = null; parseButton.disabled = true; fileName.hidden = true; setStatus('error', error.message); }});
 
   const errorMessage = async (response) => {
     try {
@@ -61,6 +53,7 @@
     const detail = document.querySelector('input[name="detail"]:checked').value;
     const redact = document.querySelector('#redact').checked;
     parseButton.disabled = true;
+    input.disabled = true;
     setStatus('loading', '正在读取、校验并整理存档……', true);
     try {
       const response = await fetch(`/api/reports?detail=${encodeURIComponent(detail)}&redact=${redact}`, {
@@ -91,6 +84,8 @@
     } catch (error) {
       setStatus('error', error.message || '解析失败，请确认选择的是完整存档。');
       parseButton.disabled = false;
+    } finally {
+      input.disabled = false;
     }
   });
 

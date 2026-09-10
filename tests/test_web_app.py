@@ -27,7 +27,7 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     monkeypatch.setenv("STARDEW_AGENT_ACCESS_KEY", TEST_AGENT_ACCESS_KEY)
     monkeypatch.setattr(webapp, "CONFIG_STORE", ConfigStore(tmp_path / "data" / "agent-config.json"))
     monkeypatch.setattr(webapp, "SESSIONS", SessionStore())
-    monkeypatch.setattr(webapp, "CONTEXTS", webapp._ContextStore())
+    monkeypatch.setattr(webapp, "CONTEXTS", webapp.ContextStore())
     with TestClient(webapp.app) as active:
         yield active
 
@@ -123,7 +123,7 @@ def test_agent_context_defaults_to_24_hours_and_is_session_bound() -> None:
     assert DEFAULT_SESSION_TTL == 24 * 60 * 60
     first = Session(token="first", csrf_token="csrf-1", created_at=1, expires_at=99999999999)
     second = Session(token="second", csrf_token="csrf-2", created_at=1, expires_at=99999999999)
-    store = webapp._ContextStore(ttl=webapp.CONTEXT_TTL)
+    store = webapp.ContextStore(ttl=webapp.CONTEXT_TTL)
 
     before = time.time()
     context_id, value = store.put(first, "# save context", "Farm")
@@ -561,3 +561,19 @@ def test_predictor_escapes_url_and_save_derived_html() -> None:
     assert '$("#results-note").text(' in script
     assert "escapeHTML(save.farmName)" in script
     assert "save.names.map(escapeHTML)" in script
+
+
+@pytest.mark.parametrize(('path', 'title'), [('/volcano', '火山地牢预测'), ('/crops', '作物利润计算')])
+def test_new_tool_routes_and_resources(client: TestClient, path: str, title: str) -> None:
+    response = client.get(path)
+    assert response.status_code == 200
+    assert title in response.text
+    assert client.get(path + '/').status_code == 200
+    csp = response.headers['content-security-policy']
+    assert "script-src 'self'" in csp
+    assert ("'wasm-unsafe-eval'" in csp) == (path == '/volcano')
+    assert client.get('/static/common/save-file.js').status_code == 200
+    wasm = client.get('/static/vendor/volcano/sdv_volcano_bg.wasm')
+    assert wasm.status_code == 200
+    assert wasm.content.startswith(b'\x00asm')
+    assert wasm.headers['content-type'] == 'application/wasm'

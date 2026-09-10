@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="火山地牢预测，在浏览器本地计算。">
+<title>火山地牢预测 · 榕林的星露谷小工具</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/common/site.css"><link rel="stylesheet" href="/static/common/tools.css">
+</head><body>
+<header class="site-header">
+  <div class="brand-group">
+    <a class="brand" href="/"><span class="brand-mark">SV</span><span>榕林的星露谷小工具</span></a>
+    <button class="agent-entry" type="button" data-agent-entry aria-label="双击打开山谷助手" title="山谷助手">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20v-8m0 2.2c-4.2.1-6.8-2.2-7.2-6.5 4.1-.3 6.8 1.8 7.2 6.5Zm0-2.8c.4-3.8 2.8-5.8 6.5-5.7-.1 3.8-2.3 5.8-6.5 5.7Z"/><path d="m18.7 15.8.45 1.05 1.05.45-1.05.45-.45 1.05-.45-1.05-1.05-.45 1.05-.45.45-1.05Z"/></svg>
+    </button>
+  </div>
+  <nav aria-label="主导航"><a href="/">存档解析</a><a href="/predictor">存档预测</a><a class="active" aria-current="page" href="/volcano">火山地牢</a><a href="/crops">作物利润</a></nav>
+</header>
+<main class="tool-main"><div class="page-shell workbench">
+<section class="card">
+<div class="card-title"><div><h1>火山地牢预测</h1><p>查看每日楼层布局、宝箱内容与龙牙，规划你的火山之旅。</p></div></div>
+<div class="mode-switch" role="group" aria-label="预测方式">
+<label><input type="radio" name="volcano-mode" value="save" checked> 上传存档</label>
+<label><input type="radio" name="volcano-mode" value="seed"> 输入种子</label>
+</div>
+<div id="volcano-upload">
+<label class="dropzone" id="volcano-dropzone"><input type="file" id="volcano-file" aria-label="选择完整存档"><strong>选择存档，或拖到这里</strong><small>自动读取种子和游戏进度 · 最大 64 MiB · 文件仅在浏览器内读取</small></label>
+<p id="save-label" class="muted" aria-live="polite"></p>
+</div>
+<form id="volcano-form">
+<div class="field-grid">
+<label>游戏种子<input id="seed" type="number" required min="-2147483648" max="2147483647" step="1" placeholder="例如 123456789"></label>
+<label>游玩天数<input id="days_played" type="number" required min="1" max="1000000" value="1" step="1"><small>第 1 年春 1 日 = 1；夏 1 日 = 29</small></label>
+<label>最高运气增益等级<input id="max_luck_lvl" type="number" required min="0" max="20" value="0" step="1"><small>食物、戒指等提供的运气等级，存档导入后可手动调整</small></label>
+</div>
+<div class="check-grid">
+<label><input type="checkbox" id="post_1_6_4" checked> 游戏版本为 1.6.4 或更新</label>
+<label><input type="checkbox" id="legacy_rng"> 使用旧版随机化</label>
+<label><input type="checkbox" id="has_caldera"> 已到达火山口</label>
+<label><input type="checkbox" id="cracked_coconut"> 已敲开金色椰子</label>
+<label><input type="checkbox" id="special_charm"> 拥有特殊的魅力</label>
+</div>
+<button id="predict-volcano" class="primary" type="submit" disabled>开始预测</button>
+</form>
+<div id="volcano-status" class="status show loading" role="status" aria-live="polite">正在加载预测模块……</div>
+<p class="privacy-note">适用于原版 1.6 系列。运气区间 = 每日运气 + 0.07 × 增益等级；特殊的魅力另加 0.025。结果会列出不同运气下的可能情况。</p>
+</section>
+<section id="volcano-results" class="card" hidden>
+<div class="result-head"><h2 id="day_name">预测结果</h2><div class="button-row"><button id="previous-day" class="ghost" type="button">← 前一天</button><button id="next-day" class="ghost" type="button">后一天 →</button></div></div>
+<div class="volcano-grid"><div><h3>宝箱与龙牙</h3><div id="goodies"></div></div>
+<div><h3>楼层地图</h3><p class="muted">0 为入口，5 为商店，9 为宝箱层；点选布局编号查看示意图。</p>
+<div id="map-sel" class="table-scroll"></div>
+<label class="map-toggle"><input id="big-map" type="checkbox"> 放大地图（可横向滚动）</label>
+<div class="map-scroll"><p id="map-placeholder" class="empty-state">选择一个楼层布局预览地图</p><canvas id="map-canvas" width="512" height="512" role="img" aria-label="楼层示意地图" hidden></canvas></div>
+<p id="map-notes" class="muted"></p>
+<details><summary>地图图例与预测范围</summary><ul class="map-legend">
+<li><img src="/static/vendor/volcano/icons/maptile_stairs.png" alt=""> 出入口</li>
+<li><img src="/static/vendor/volcano/icons/maptile_ruins.png" alt=""> 矮人遗迹、碎石或小熔岩池，宝箱在遗迹中生成</li>
+<li><img src="/static/vendor/volcano/icons/maptile_button.png" alt=""> 按钮候选位置，实际位置会随机选择</li>
+<li><img src="/static/vendor/volcano/icons/maptile_monster.png" alt=""> 怪物生成点，其他地面也可能生成怪物</li>
+</ul><p>地图显示布局与候选位置，不包含完整怪物、矿石和按钮生成结果。</p></details>
+</div></div></section>
+<p class="tool-credit">算法：<a href="https://github.com/trillllian/sdv-volcano" target="_blank" rel="noreferrer">trillian / sdv-volcano（MIT）</a> · 参考 <a href="https://wiki.biligame.com/stardewvalley/火山地牢预测" target="_blank" rel="noreferrer">中文 Wiki（sizau）</a>。预测数据和地图资源均随应用提供。</p>
+</div></main>
+<footer class="site-footer"><span>榕林的星露谷小工具</span><a href="https://github.com/ronglin02/stardew" target="_blank" rel="noreferrer">GitHub · ronglin02/stardew</a></footer>
+<script src="/static/common/secret-entry.js" defer></script>
+<script src="/static/vendor/pako/pako.min.js" defer></script>
+<script src="/static/common/save-file.js" defer></script>
+<script type="module" src="/static/volcano/app.js"></script>
+</body></html>

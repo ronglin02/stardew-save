@@ -12236,30 +12236,6 @@ Object.keys(test).forEach(function(key, index) { if (test[key].s > 0 && test[key
 		$("button").prop('disabled',false);
 	}
 
-	function inflateLimited(bytes, raw, maxBytes) {
-		var chunks = [], total = 0;
-		var inflator = new pako.Inflate({ raw: raw, chunkSize: 64 * 1024 });
-		inflator.onData = function (chunk) {
-			total += chunk.byteLength;
-			if (total > maxBytes) {
-				var limitError = new Error('解压后的存档超过 64 MiB 安全上限');
-				limitError.tooLarge = true;
-				throw limitError;
-			}
-			chunks.push(chunk);
-		};
-		inflator.push(bytes, true);
-		if (inflator.err) {
-			throw new Error(inflator.msg || '无法解压存档');
-		}
-		var output = new Uint8Array(total), position = 0;
-		chunks.forEach(function (chunk) {
-			output.set(chunk, position);
-			position += chunk.byteLength;
-		});
-		return output;
-	}
-
 	function updateOutput(xmlDoc) {
 		try {
 			document.getElementById('out-summary').innerHTML = parseSummary(xmlDoc);
@@ -12274,69 +12250,17 @@ Object.keys(test).forEach(function(key, index) { if (test[key].s > 0 && test[key
 		return;
 	}
 
-	function handleFileSelect(evt) {
-		var file = evt.target.files[0],
-			reader = new FileReader(),
-			prog = document.getElementById('progress'),
-			maxBytes = 64 * 1024 * 1024;
-
-		if (!file) { return; }
-		if (file.size > maxBytes) {
-			$('#parse-error').html('<p class="error">存档超过 64 MiB 安全上限。</p>');
-			$('#progress-container').show();
-			evt.target.value = '';
-			return;
-		}
-
-		prog.value = 0;
+	async function handleSaveFile(file) {
+		const progress = document.getElementById('progress');
+		progress.value = 20;
+		$('#parse-error').empty();
 		$('#output-container').hide();
 		$('#progress-container').show();
-		$('#changelog').hide();
-		// There is one player-based select menu that needs to be reset if a new file is loaded.
 		$('#enchant-player-select').empty();
 		$('#enchant-player').hide();
-		reader.onloadstart = function (e) {
-			prog.value = 20;
-		};
-		reader.onprogress = function (e) {
-			if (e.lengthComputable) {
-				var p = 20 + (e.loaded / e.total * 60);
-				prog.value = p;
-			}
-		};
-		reader.onload = function (e) {
-			var xmlDoc, bytes, expanded, xmlText, offset = 0;
-			try {
-				bytes = new Uint8Array(e.target.result);
-				// Detect XML by BOM/leading whitespace instead of guessing from file size.
-				while (offset < bytes.length && (bytes[offset] === 0xEF || bytes[offset] === 0xBB || bytes[offset] === 0xBF || bytes[offset] === 0x00 || bytes[offset] === 0x09 || bytes[offset] === 0x0A || bytes[offset] === 0x0D || bytes[offset] === 0x20)) { offset++; }
-				if (bytes[offset] === 0x3C) {
-					expanded = bytes;
-				} else {
-					try {
-						expanded = inflateLimited(bytes, false, maxBytes); // gzip or zlib wrapper
-					} catch (inflateError) {
-						if (inflateError.tooLarge) { throw inflateError; }
-						expanded = inflateLimited(bytes, true, maxBytes); // raw-deflate saves
-					}
-				}
-				if (expanded.byteLength > maxBytes) { throw new Error('解压后的存档超过 64 MiB 安全上限'); }
-				xmlText = new TextDecoder('utf-8').decode(expanded);
-				if (/<!\s*(DOCTYPE|ENTITY)\b/i.test(xmlText)) { throw new Error('存档包含不受支持的 XML 声明'); }
-				xmlDoc = $.parseXML(xmlText);
-				prog.value = 90;
-				updateOutput(xmlDoc);
-			} catch(error) {
-				var message = "<h3><span>存档处理失败</span></h3><p>请确认选择的是完整存档，而不是 SaveGameInfo。</p>";
-				$('#parse-error').text('');
-				$('#parse-error').append(message).append($('<p class="code"></p>').text(String(error)));
-			} finally {
-				evt.target.value = '';
-				bytes = expanded = null;
-				xmlText = '';
-			}
-		};
-		reader.readAsArrayBuffer(file);
+		const xml = await SaveFile.readXML(file);
+		progress.value = 90;
+		updateOutput(xml);
 	}
 
 	function toggleVisible(evt) {
@@ -12350,7 +12274,16 @@ Object.keys(test).forEach(function(key, index) { if (test[key].s > 0 && test[key
 		}
 	}
 
-	document.getElementById('file_select').addEventListener('change', handleFileSelect, false);
+	SaveFile.bind({
+		input: document.getElementById('file_select'),
+		zone: document.querySelector('.predictor-file-picker'),
+		onFile: handleSaveFile,
+		onError: error => {
+			$('#output-container').hide();
+			$('#progress-container').show();
+			$('#parse-error').text(error.message);
+		}
+	});
 	initializeHandlers();
 	$('.collapsible_special').each(function() {
 		$(this).children('button').click(toggleVisible);

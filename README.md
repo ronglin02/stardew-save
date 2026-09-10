@@ -6,7 +6,7 @@
 
 本项目参考了 [MouseyPounds/stardew-checkup](https://github.com/MouseyPounds/stardew-checkup) 的检查范围和基础游戏清单，但没有把原来的单文件浏览器脚本直接翻译成 Python。实现被重新拆分为：安全加载、XML 辅助、规范化解析、进度分析和报告渲染五层，方便测试、维护和增加模组适配。
 
-> 当前版本：`0.4.0`。支持从 1.2 老存档到 1.6 系列的新统计/多人结构。默认生成适合交给大模型排日程的精简规划报告；加 `--full` 恢复完整审计级数据导出。对未知版本和模组字段采用“尽量读取、明确标记、不静默丢弃”的策略。
+> 当前版本：`0.5.0`。支持从 1.2 老存档到 1.6 系列的新统计/多人结构。默认生成适合交给大模型排日程的精简规划报告；加 `--full` 恢复完整审计级数据导出。对未知版本和模组字段采用“尽量读取、明确标记、不静默丢弃”的策略。
 
 ## Web 服务：最简单的部署
 
@@ -32,11 +32,15 @@ STARDEW_AGENT_ACCESS_KEY='替换为你的长随机密钥' STARDEW_HOST=0.0.0.0 s
 Web 服务包括：
 
 - **存档解析**：后端全内存读取，不创建上传临时文件；页面直接预览 HTML，并下载 HTML、Markdown、JSON；
-- **存档预测**：集成 MouseyPounds 的 MIT 预测算法与 sizau 中文内容，22 个预测标签页完全在浏览器运行，存档不会上传；
+- **存档预测**：集成 MouseyPounds 的 MIT 预测算法与 sizau 中文内容，22 个预测标签页完全在浏览器运行，支持选择或拖拽存档，存档不会上传；
+- **火山地牢**：`/volcano` 支持上传存档自动填参或手填种子，查看每日楼层、宝箱、龙牙与地图预览；集成 trillian 的 MIT 开源算法，适用于 1.6 系列；
+- **作物利润**：`/crops` 对比 45 种作物，支持季节、播种日期、数量、种子来源、预算、肥料、职业、加工方式，显示利润图表并导出 CSV；
 - **隐藏 Agent**：双击标题旁的叶片图标进入 `/_valley-agent`；访问密钥读取服务端环境变量 `STARDEW_AGENT_ACCESS_KEY`（默认 `admin`），回答采用流式 Markdown 渲染；输出时默认跟随到底部，手动上翻会暂停跟随，回到底部后恢复；
 - **Agent 上下文**：文件选择器支持无扩展名存档和 Markdown；原始存档只提取精简规划版，同一会话始终只保留一份内存上下文，换文件会替换，离开页面会主动删除，24 小时 TTL 仅用于异常退出兜底；
 - **Agent 管理**：`/_valley-agent/admin` 设置 OpenAI-compatible Base URL、Key、手工模型和代理；可在独立下拉框读取 `/models`、自行选择后填入，并查看脱敏连接测试日志；
 - **Wiki 阅读**：Agent 会把中文主题映射成英文词条并检索[英文官方 Stardew Valley Wiki](https://stardewvalleywiki.com/Stardew_Valley_Wiki)，在回答下方附上实际来源。
+
+新工具的使用范围、计算假设和浏览器测试说明见 [docs/WEB_TOOLS.md](docs/WEB_TOOLS.md)。作物加工收益按全部收成最终加工完成计算，不限制机器数量，也不计加工和陈酿耗时。
 
 模型 Key 只保存在服务端权限为 `0600` 的配置文件中，从不返回浏览器。Base URL 返回管理页时只显示 `cpa******vip` 形式，协议、端口、路径和后缀路径都不会暴露。纯域名会自动使用 `/v1`，已填写的 `/ronglin/v1` 等自定义路径则原样保留。更完整的部署、代理与反向代理说明见 [docs/WEB_SERVER.md](docs/WEB_SERVER.md)。
 
@@ -293,12 +297,20 @@ src/stardew_save_tool/
 ├── models.py       # 加载阶段值对象
 ├── errors.py       # 面向调用者的异常类型
 └── web/
-    ├── app.py      # Web 路由、全内存报告、隐藏 Agent API
+    ├── app.py      # 全内存报告、隐藏 Agent API 与服务组装
+    ├── pages.py    # 静态页面路由与内容安全策略
+    ├── contexts.py # 会话绑定、过期清理的 Agent 附件存储
     ├── settings.py # 服务端 Agent 配置与 URL 脱敏
     ├── security.py # Session、CSRF 与登录限速
     ├── wiki.py     # 英文官方 Stardew Valley Wiki 检索与正文清理
     ├── llm.py      # OpenAI-compatible 模型客户端
-    └── static/     # 无构建步骤的响应式页面与本地预测器
+    └── static/
+        ├── common/    # 公共样式、文件选择/拖拽与有界解压
+        ├── predictor/ # 现有存档预测器
+        ├── volcano/   # 火山预测存档适配与界面
+        ├── crops/     # 作物数据、纯计算函数、界面
+        ├── vendor/    # 第三方 WASM、pako 与许可
+        └── agent/     # 隐藏助手与管理界面
 ```
 
 测试使用一个覆盖 1.6 多人、玩家历史、武器/附魔、服装、机器、箱子、作物、树木、资源块、鱼塘、宠物碗、动物、特别订单、区域天气、Options、博物馆和模组 ID 的合成存档，并额外验证压缩、目录发现、脱敏和危险 XML 拒绝。开发回归还交叉读取约 9.8 万元素的 1.3 五人联机存档与约 12 万元素的 1.6.8 存档。

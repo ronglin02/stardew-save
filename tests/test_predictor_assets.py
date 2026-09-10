@@ -39,7 +39,8 @@ def test_predictor_keeps_dependencies_local_and_in_order() -> None:
         "/static/common/secret-entry.js",
         "/static/predictor/jquery-3.2.1.min.js",
         "/static/predictor/predictor-preload.js",
-        "/static/predictor/pako.min.js",
+        "/static/vendor/pako/pako.min.js",
+        "/static/common/save-file.js",
         "/static/predictor/predictor.js",
     ]
     for resource in scripts:
@@ -49,10 +50,12 @@ def test_predictor_keeps_dependencies_local_and_in_order() -> None:
 def test_predictor_upload_boundaries_and_untrusted_text_are_hardened() -> None:
     source = (STATIC / "predictor" / "predictor.js").read_text(encoding="utf-8")
 
-    assert "function inflateLimited(bytes, raw, maxBytes)" in source
-    assert "total > maxBytes" in source
-    assert "inflateLimited(bytes, false, maxBytes)" in source
-    assert "inflateLimited(bytes, true, maxBytes)" in source
+    shared = (STATIC / "common" / "save-file.js").read_text(encoding="utf-8")
+    assert "function inflateLimited(bytes, raw, maxBytes)" in shared
+    assert "total > maxBytes" in shared
+    assert "inflateLimited(bytes, false, MAX_BYTES)" in shared
+    assert "inflateLimited(bytes, true, MAX_BYTES)" in shared
+    assert "SaveFile.readXML(file)" in source
     assert "function escapeHTML(value)" in source
     assert ".find('SaveGame > player > farmName').first().text()" in source
     assert ".find('SaveGame > player > name').first().text()" in source

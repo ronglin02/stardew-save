@@ -4,9 +4,9 @@ services:
     container_name: stardew-save-web
     restart: unless-stopped
     ports:
-      # Current default publishes port 18000 on every host interface. Set
+      # Current default publishes port 52101 on every host interface. Set
       # STARDEW_BIND_IP=127.0.0.1 to restrict access to this machine.
-      - "${STARDEW_BIND_IP:-0.0.0.0}:${STARDEW_PUBLISHED_PORT:-18000}:8000"
+      - "${STARDEW_BIND_IP:-0.0.0.0}:${STARDEW_PUBLISHED_PORT:-52101}:8000"
     environment:
       STARDEW_HOST: 0.0.0.0
       STARDEW_PORT: 8000
@@ -17,6 +17,6 @@ services:
       - stardew-data:/data
     extra_hosts:
       - "host.docker.internal:host-gateway"
-
+ 
 volumes:
   stardew-data:

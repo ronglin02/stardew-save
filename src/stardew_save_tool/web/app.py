@@ -4,22 +4,18 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import asynccontextmanager, suppress
-from dataclasses import dataclass
 from datetime import datetime
-import hashlib
 import json
 import os
 from pathlib import Path
 import re
-import secrets
-import threading
 import time
 from typing import Any, AsyncIterator, Mapping
 from urllib.parse import unquote
 
 try:
     from fastapi import FastAPI, HTTPException, Request, Response
-    from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+    from fastapi.responses import JSONResponse, StreamingResponse
     from fastapi.staticfiles import StaticFiles
 except ImportError as exc:  # pragma: no cover - gives a useful CLI error.
     raise RuntimeError("Web 服务依赖尚未安装，请运行：pip install -e .") from exc
@@ -31,6 +27,8 @@ from stardew_save_tool.localization import TRANSLATIONS
 from stardew_save_tool.parser import parse_loaded_save
 from stardew_save_tool.reporting import render_html, render_json, render_markdown
 
+from .contexts import CONTEXT_TTL, ContextStore
+from .pages import STATIC_DIR, router as page_router
 from .llm import (
     LLMClient,
     LLMError,
@@ -43,12 +41,9 @@ from .settings import AgentConfig, ConfigStore
 from .wiki import WikiError, WikiSource, retrieve_wiki, sources_to_context
 
 
-STATIC_DIR = Path(__file__).with_name("static")
 SESSION_COOKIE = "stardew_agent_session"
 MAX_JSON_BYTES = 128 * 1024
 MAX_MARKDOWN_BYTES = 4 * 1024 * 1024
-MAX_CONTEXT_CHARS = 1_500_000
-CONTEXT_TTL = 24 * 60 * 60
 REPORT_PARSE_LIMIT = DEFAULT_MAX_BYTES
 
 
@@ -64,76 +59,7 @@ SESSIONS = SessionStore()
 PARSE_SEMAPHORE = asyncio.Semaphore(1)
 
 
-@dataclass
-class _Context:
-    owner: str
-    markdown: str
-    label: str
-    expires_at: float
-
-
-class _ContextStore:
-    """Short-lived detailed reports bound to one authenticated session."""
-
-    def __init__(self, *, ttl: int = CONTEXT_TTL, max_entries: int = 8) -> None:
-        self.ttl = ttl
-        self.max_entries = max_entries
-        self._items: dict[str, _Context] = {}
-        self._lock = threading.RLock()
-
-    @staticmethod
-    def _owner(session: Session) -> str:
-        return hashlib.sha256(session.token.encode("utf-8")).hexdigest()
-
-    def put(self, session: Session, markdown: str, label: str) -> tuple[str, _Context]:
-        now = time.time()
-        with self._lock:
-            self.purge(now)
-            owner = self._owner(session)
-            # A session has one active attachment. Replacing it eagerly keeps
-            # stale context IDs from remaining usable for the full fallback TTL.
-            for key in [key for key, item in self._items.items() if item.owner == owner]:
-                self._items.pop(key, None)
-            while len(self._items) >= self.max_entries:
-                oldest = min(self._items, key=lambda key: self._items[key].expires_at)
-                self._items.pop(oldest, None)
-            context_id = secrets.token_urlsafe(24)
-            value = _Context(
-                owner=owner,
-                markdown=markdown[:MAX_CONTEXT_CHARS],
-                label=label[:160],
-                expires_at=now + self.ttl,
-            )
-            self._items[context_id] = value
-            return context_id, value
-
-    def get(self, session: Session, context_id: object) -> _Context | None:
-        if not isinstance(context_id, str) or not context_id:
-            return None
-        now = time.time()
-        with self._lock:
-            self.purge(now)
-            value = self._items.get(context_id)
-            if value is None or value.owner != self._owner(session):
-                return None
-            return value
-
-    def remove_owner(self, session: Session) -> int:
-        owner = self._owner(session)
-        with self._lock:
-            keys = [key for key, value in self._items.items() if value.owner == owner]
-            for key in keys:
-                self._items.pop(key, None)
-            return len(keys)
-
-    def purge(self, now: float | None = None) -> None:
-        current = time.time() if now is None else now
-        with self._lock:
-            for key in [key for key, value in self._items.items() if value.expires_at <= current]:
-                self._items.pop(key, None)
-
-
-CONTEXTS = _ContextStore()
+CONTEXTS = ContextStore()
 
 
 async def _reap_expired_memory_state() -> None:
@@ -164,8 +90,9 @@ app = FastAPI(
     redoc_url=None,
     openapi_url=None,
 )
-app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+app.include_router(page_router)
 
 @app.middleware("http")
 async def response_headers(request: Request, call_next: Any) -> Response:
@@ -179,57 +106,6 @@ async def response_headers(request: Request, call_next: Any) -> Response:
     if request.url.path.startswith("/_valley-agent"):
         response.headers["X-Robots-Tag"] = "noindex, nofollow"
     return response
-
-
-def _page(name: str, *, hidden: bool = False) -> FileResponse:
-    path = STATIC_DIR / name
-    if name == "predictor.html":
-        # The upstream predictor renders save-derived strings with innerHTML.
-        # Blocking inline script/event handlers keeps a crafted local save from
-        # reaching authenticated Agent APIs on the same origin.
-        csp = (
-            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-            "img-src 'self' data:; connect-src 'none'; frame-src 'none'; "
-            "object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
-        )
-    else:
-        ancestors = "'none'" if hidden else "'self'"
-        csp = (
-            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-            "img-src 'self' data:; connect-src 'self'; object-src 'none'; "
-            f"base-uri 'none'; frame-ancestors {ancestors}"
-        )
-    response = FileResponse(
-        path,
-        media_type="text/html",
-        headers={"Cache-Control": "no-cache", "Content-Security-Policy": csp},
-    )
-    if hidden:
-        response.headers["X-Robots-Tag"] = "noindex, nofollow"
-        response.headers["Referrer-Policy"] = "no-referrer"
-    return response
-
-
-@app.get("/", include_in_schema=False)
-async def home() -> FileResponse:
-    return _page("index.html")
-
-
-@app.get("/predictor", include_in_schema=False)
-@app.get("/predictor/", include_in_schema=False)
-async def predictor() -> FileResponse:
-    return _page("predictor.html")
-
-
-@app.get("/_valley-agent", include_in_schema=False)
-@app.get("/_valley-agent/", include_in_schema=False)
-async def hidden_agent() -> FileResponse:
-    return _page("agent.html", hidden=True)
-
-
-@app.get("/_valley-agent/admin", include_in_schema=False)
-async def hidden_admin() -> FileResponse:
-    return _page("admin.html", hidden=True)
 
 
 @app.get("/api/health")

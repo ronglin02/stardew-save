@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="作物利润计算，在浏览器本地计算。">
+<title>作物利润计算 · 榕林的星露谷小工具</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/common/site.css"><link rel="stylesheet" href="/static/common/tools.css">
+</head><body>
+<header class="site-header">
+  <div class="brand-group">
+    <a class="brand" href="/"><span class="brand-mark">SV</span><span>榕林的星露谷小工具</span></a>
+    <button class="agent-entry" type="button" data-agent-entry aria-label="双击打开山谷助手" title="山谷助手">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20v-8m0 2.2c-4.2.1-6.8-2.2-7.2-6.5 4.1-.3 6.8 1.8 7.2 6.5Zm0-2.8c.4-3.8 2.8-5.8 6.5-5.7-.1 3.8-2.3 5.8-6.5 5.7Z"/><path d="m18.7 15.8.45 1.05 1.05.45-1.05.45-.45 1.05-.45-1.05-1.05-.45 1.05-.45.45-1.05Z"/></svg>
+    </button>
+  </div>
+  <nav aria-label="主导航"><a href="/">存档解析</a><a href="/predictor">存档预测</a><a href="/volcano">火山地牢</a><a class="active" aria-current="page" href="/crops">作物利润</a></nav>
+</header>
+<main class="tool-main"><div class="page-shell workbench">
+<section class="card">
+<div class="card-title"><div><h1>作物利润计算</h1><p>比较一块地在不同种植方案下的收益，找到适合你的作物。</p></div></div>
+<form id="crop-form">
+<div class="field-grid">
+<label>种植环境<select id="season"><option value="0">春季</option><option value="1">夏季</option><option value="2">秋季</option><option value="3">冬季</option><option value="4">温室 / 姜岛</option></select></label>
+<label>种植日（当季）<input id="startDay" type="number" value="1" min="1" max="28" required><small>播种当天不计生长；默认计算到季末</small></label>
+<label id="duration-field" hidden>计算天数<input id="days" type="number" value="112" min="1" max="1120" required><small>温室 / 姜岛可跨季节持续种植</small></label>
+<label>种植数量<input id="planted" type="number" value="1" min="1" max="100000" required></label>
+<label>购种预算（g）<input id="budget" type="number" value="0" min="0" max="1000000000" required><small>0 表示不限，仅限制第一批种子数量</small></label>
+<label>加工方式<select id="processing"><option value="raw">原样出售</option><option value="jar">罐头瓶</option><option value="keg">小桶</option><option value="dryer">烘干机</option><option value="seeds">种子生产器（出售种子）</option></select></label>
+<label id="aging-field" hidden>陈酿品质<select id="aging"><option value="0">不陈酿</option><option value="1">银星</option><option value="2">金星</option><option value="3">铱星</option></select><small>仅对果酒、啤酒、淡啤酒生效</small></label>
+<label>耕种等级（含增益）<input id="level" type="number" value="0" min="0" max="20" required></label>
+<label>职业<select id="profession"><option value="none">无相关职业</option><option value="tiller">农耕人（作物 +10%）</option><option value="artisan">农耕人 + 工匠（加工品 +40%）</option><option value="agriculturist">农耕人 + 农业学家（生长 +10%）</option></select></label>
+<label>收获品质<select id="quality"><option value="expected">按耕种等级和肥料计算期望</option><option value="0">普通</option><option value="1">银星</option><option value="2">金星</option><option value="3">铱星</option></select><small>多产作物的额外产物仍按普通品质计算</small></label>
+<label>肥料<select id="fertilizer"><option value="none">无</option><option value="basic">初级肥料</option><option value="quality">高级肥料</option><option value="deluxe">顶级肥料</option><option value="speed">生长激素</option><option value="deluxeSpeed">高级生长激素</option><option value="hyper">顶级生长激素</option></select></label>
+<label>每格肥料成本（g）<input id="fertilizerCost" type="number" value="0" min="0" max="1000000" required><small>可填写购买价或制作成本；自备免费填 0</small></label>
+<label>排序与图表<select id="metric"><option value="profit">总净利润</option><option value="daily">每日净利润</option><option value="roi">总回报率</option><option value="dailyRoi">每日回报率</option></select></label>
+</div>
+<div class="check-grid">
+<label><input id="buySeed" type="checkbox" checked> 扣除种子成本</label>
+<label><input type="checkbox" name="source" value="pierre" checked> 皮埃尔</label>
+<label><input type="checkbox" name="source" value="joja" checked> Joja</label>
+<label><input type="checkbox" name="source" value="special" checked> 其他来源</label>
+</div>
+<div class="check-grid">
+<label id="cross-field"><input id="crossSeason" type="checkbox"> 延长到下一季末（仅存活作物继续生长）</label>
+<label><input id="paddy" type="checkbox"> 稻米 / 芋头种在水边</label>
+<label><input id="extra" type="checkbox" checked> 计入随机额外产量的期望</label>
+<label><input id="rawFallback" type="checkbox" checked> 不能加工或不足一批时原样出售</label>
+</div>
+<p id="seed-note" class="muted">从已选来源取最低种子价；无可购种子的作物将隐藏。使用自备种子时取消“扣除种子成本”。</p>
+<button type="submit" class="primary">计算利润</button>
+</form>
+<div id="crop-status" class="status" role="status" aria-live="polite"></div>
+<details><summary>计算规则与适用范围</summary>
+<ul>
+<li>收获当天及时补种，每日浇水，施肥按每格一次计费。催熟仅影响首次生长，连续收获间隔不变。</li>
+<li>加工结果是本次收成全部加工完成后的价值；不限制机器数量，也不计加工、陈酿耗时与机器建造成本。每日利润按种植窗口计算。</li>
+<li>普通作物的品质和额外产量按期望值计算，实际收获会波动。烘干机和咖啡每批消耗 5 个；按总期望产量凑批，余料按选项原样出售。</li>
+<li>回报率 = 净利润 ÷ 种子与肥料成本；零成本显示“—”。预算只限制第一批购种，后续补种假定资金充足。</li>
+<li>种子生产器按概率计算出售种子的期望收入，不模拟留种补种。种子商店和节日的解锁条件需自行确认；草莓从复活节购买时应将种植日设为 13。</li>
+<li>姜岛商人的种子采用交换物基础售价折算。旅行货车采用参考价；不计折扣书、游戏利润率设置、蜂蜜、巨大作物、向日葵返种、小麦干草、采集种子和模组内容。</li>
+<li>茶苗不受肥料催熟，在每季最后 7 天产茶。温室 / 姜岛选项按持续生长环境估算，茶树在温室内的日历周期按种植日计算。</li>
+</ul></details>
+</section>
+<section id="crop-results" class="card" hidden>
+<div class="result-head"><div><h2>利润对比</h2><p id="crop-subtitle"></p></div><button class="ghost" id="export-csv" type="button">下载 CSV</button></div>
+<div id="profit-summary" class="profit-summary"></div>
+<div id="profit-chart" class="profit-chart" role="img" aria-label="前十种作物利润对比"></div>
+<label>筛选作物 <input id="crop-filter" class="filter-input" type="search" placeholder="输入作物名称"></label>
+<div class="table-scroll"><table class="profit-table"><thead><tr><th scope="col">作物 / 加工</th><th scope="col">数量</th><th scope="col">首熟 / 再收</th><th scope="col">收获次数</th><th scope="col">预计产量</th><th scope="col">收入</th><th scope="col">种子成本</th><th scope="col">肥料成本</th><th scope="col">净利润</th><th scope="col">每日利润</th><th scope="col">回报率</th></tr></thead><tbody id="crop-rows"></tbody></table></div>
+<p id="crop-empty" class="empty-state" hidden>没有符合条件的作物。可调整种子来源、预算，或改用自备种子。</p>
+</section>
+<p class="tool-credit">数据参考 <a href="https://github.com/Thorinair/Stardew-Profits" target="_blank" rel="noreferrer">Thorinair / Stardew Profits（MIT）</a> 与 <a href="https://wiki.biligame.com/stardewvalley/作物利润计算" target="_blank" rel="noreferrer">中文 Wiki（sizau）</a> · 收录 1.6 系列的 45 种种植作物。</p>
+</div></main>
+<footer class="site-footer"><span>榕林的星露谷小工具</span><a href="https://github.com/ronglin02/stardew" target="_blank" rel="noreferrer">GitHub · ronglin02/stardew</a></footer>
+<script src="/static/common/secret-entry.js" defer></script>
+<script type="module" src="/static/crops/app.js"></script>
+</body></html>

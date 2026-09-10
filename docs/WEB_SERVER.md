@@ -80,3 +80,10 @@ HOST {
 每个登录会话只保留一个内存上下文：载入新文件会立即替换旧文件，正常离开 Agent 页面时浏览器会请求删除；若浏览器崩溃或网络中断导致删除请求未送达，则由 24 小时 TTL 兜底回收。上下文和上传原始字节均不写盘。页面只在当前标签页内维护一段对话历史，回答通过 SSE 流式传输并安全渲染常用 Markdown，同时限制回传的最近消息数量和单条长度。流式输出默认自动跟随到底部；用户上翻后立即暂停，重新滚到底部才恢复。
 
 每次提问都会把识别到的中文游戏主题映射成英文词条，再检索[英文官方 Stardew Valley Wiki](https://stardewvalleywiki.com/Stardew_Valley_Wiki)；回答下方显示实际使用的页面来源。
+
+
+## 新增本地工具
+
+导航提供 `/volcano`（火山地牢）和 `/crops`（作物利润），既有 `/predictor` 支持拖拽存档。工具所需 JS、WASM、图标都包含在 Python 包和 Docker 镜像中，不依赖外站加载。火山页面的 CSP 允许本地 WebAssembly 编译；反向代理若另设 CSP，应保留该页的 `wasm-unsafe-eval`。
+
+升级后重新执行 `docker compose up -d --build` 即可。计算规则、支持版本和测试方式见 [WEB_TOOLS.md](WEB_TOOLS.md)。

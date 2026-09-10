@@ -191,3 +191,14 @@ def render_new_format(document: dict[str, Any], detail: str = "full") -> str:
 - DTD/实体拒绝。
 
 开发中还用公开项目内的 1.3 多人存档和 1.6.8 存档做过交叉读取验证；这些第三方存档不复制进本仓库。
+
+
+## Web 工具模块
+
+`web/app.py` 组装服务并处理报告 / Agent API；`web/pages.py` 集中管理页面路由和 CSP；`web/contexts.py` 管理与 Session 绑定的内存附件。页面增加不再需要扩展主 API 文件。
+
+`static/common/save-file.js` 是存档解析页、存档预测页、火山预测页的共同文件入口，统一单文件选择、拖拽状态、重入处理、大小检查。两个预测页还共用 XML / gzip / zlib / raw-deflate 解码和解压输出限制。输入由调用者提供回调，公共模块不依赖 jQuery，也不决定页面如何展示结果。
+
+火山的第三方算法保存在 `static/vendor/volcano`；本项目的参数适配、翻译、界面位于 `static/volcano`。作物模块以 `data.js → engine.js → app.js` 分层，纯计算函数不读取 DOM。新工具无需 Node 或 Rust 构建即可部署，测试时可选用 Node 与 Playwright。维护和计算边界详见 [WEB_TOOLS.md](WEB_TOOLS.md)。
+
+本轮清理移除了旧首页中已无引用的 hero、功能卡片、侧栏等样式，合并公共上传与解压代码，将 pako 移到共享 vendor 目录。保留上游预测算法的功能分支和现有 CLI / Agent 能力。
