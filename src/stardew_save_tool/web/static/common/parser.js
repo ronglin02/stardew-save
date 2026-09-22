@@ -66,23 +66,22 @@
       report = await response.json();
       const parsed = new DOMParser().parseFromString(report.html, 'text/html');
       const article = parsed.querySelector('article');
-      // Only copy the report renderer's inert formatting vocabulary. Save names
-      // and mod strings must never introduce executable markup into the page.
-      const allowed = new Set(['ARTICLE', 'DIV', 'H1', 'H2', 'H3', 'H4', 'H5', 'P',
-        'UL', 'LI', 'TABLE', 'THEAD', 'TBODY', 'TR', 'TH', 'TD', 'STRONG', 'CODE', 'A', 'BLOCKQUOTE', 'BR']);
-      const copy = node => {
-        if (node.nodeType === Node.TEXT_NODE) return document.createTextNode(node.textContent);
-        if (node.nodeType !== Node.ELEMENT_NODE || !allowed.has(node.tagName)) return document.createTextNode('');
-        const element = document.createElement(node.tagName.toLowerCase());
-        if (node.id) element.id = `report-${node.id}`;
-        if (node.tagName === 'A' && node.getAttribute('href')?.startsWith('#'))
-          element.setAttribute('href', `#report-${node.getAttribute('href').slice(1)}`);
-        if (node.classList.contains('table-wrap')) element.className = 'table-wrap';
-        node.childNodes.forEach(child => element.append(copy(child)));
-        return element;
-      };
       if (!article) throw new Error('报告内容缺失，请重新解析。');
-      preview.replaceChildren(copy(article));
+      // The report renderer escapes save text and emits a deliberately limited
+      // HTML subset. Keeping the complete article preserves table wrappers,
+      // anchors and all report sections; scripts and document-level nodes are
+      // never copied into the live page.
+      preview.replaceChildren(document.importNode(article, true));
+      preview.querySelectorAll('script, style, iframe, object, embed, form').forEach(node => node.remove());
+      preview.querySelectorAll('a').forEach(link => {
+        if (link.getAttribute('href')?.startsWith('#')) {
+          link.setAttribute('href', `#report-${link.getAttribute('href').slice(1)}`);
+        } else {
+          link.setAttribute('target', '_blank');
+          link.setAttribute('rel', 'noreferrer');
+        }
+      });
+      preview.querySelectorAll('[id]').forEach(node => { node.id = `report-${node.id}`; });
       subtitle.textContent = `${report.summary.farm_name} · ${detail === 'full' ? '复杂详细版' : '精简规划版'}`;
       chips.replaceChildren();
       const labels = [

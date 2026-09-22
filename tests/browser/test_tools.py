@@ -113,6 +113,24 @@ def test_parser_drag_drop_still_generates_reports(page, site):
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
 
 
+def test_parser_real_save_keeps_full_report_and_download_is_standalone(page, site):
+    save = (ROOT / '榕林小窝_446016658')
+    if not save.exists():
+        pytest.skip('real local save is not present')
+    page.goto(site + '/')
+    drop(page, '#dropzone', save.read_bytes(), save.name)
+    page.locator('#parse-button').click()
+    playwright.expect(page.locator('#parse-status')).to_contain_text('解析完成', timeout=30000)
+    assert page.locator('#preview table').count() >= 30
+    assert len(page.locator('#preview').inner_text()) > 50000
+    with page.expect_download() as download:
+        page.locator('[data-format="html"]').click()
+    path = Path(download.value.path())
+    html = path.read_text(encoding='utf-8')
+    assert html.count('<table') >= 30
+    assert '全收集与成就检查' in html
+
+
 
 def test_crops_controls_calculation_csv_and_mobile(page, site):
     page.goto(site + '/crops')

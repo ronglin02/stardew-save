@@ -1253,8 +1253,7 @@ def markdown_to_html(markdown: str, title: str) -> str:
     if in_list:
         body.append("</ul>")
     css = """
-:root{color-scheme:light dark;--bg:#fffdf7;--fg:#25221d;--muted:#6f675d;--line:#d7cdbf;--accent:#3b7a57;--head:#f2eadc}
-@media(prefers-color-scheme:dark){:root{--bg:#181714;--fg:#ece7df;--muted:#b4aa9d;--line:#4a443c;--accent:#78c898;--head:#28241f}}
+:root{color-scheme:light;--bg:#fffdf7;--fg:#25221d;--muted:#6f675d;--line:#d7cdbf;--accent:#3b7a57;--head:#f2eadc}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.65 system-ui,-apple-system,"Segoe UI","Noto Sans SC",sans-serif}
 article{max-width:1180px;margin:auto;padding:32px 28px 80px}h1,h2,h3,h4,h5{line-height:1.3;margin-top:1.8em;scroll-margin-top:1em}h1{color:var(--accent)}h2{border-bottom:1px solid var(--line);padding-bottom:.3em}
 a{color:var(--accent)}blockquote{margin:8px 0;padding:4px 14px;border-left:4px solid var(--accent);color:var(--muted)}code{background:var(--head);padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}

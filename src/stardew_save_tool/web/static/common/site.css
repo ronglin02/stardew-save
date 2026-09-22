@@ -606,8 +606,8 @@ input {
 }
 
 .parser-card { max-width: 760px; margin-inline: auto; }
-.report-preview { margin-top: 24px; color: #252f27; line-height: 1.7; overflow-wrap: anywhere; }
-.report-preview article { width: 100%; min-width: 0; }
+.report-preview { margin-top: 24px; padding: 8px 0 28px; color: #252f27; background: #fffef9; line-height: 1.7; overflow-wrap: anywhere; }
+.report-preview article { width: 100%; min-width: 0; color: #252f27; background: #fffef9; }
 .report-preview :is(h1,h2,h3,h4,h5) { margin: 1.6em 0 .7em; scroll-margin-top: 24px; }
 .report-preview h2 { border-bottom: 1px solid #cbd8c9; padding-bottom: .4em; }
 .report-preview .table-wrap { overflow-x: auto; margin: 12px 0 22px; }
