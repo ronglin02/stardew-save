@@ -489,7 +489,19 @@ def _parse_collections(player: Any, version: str) -> JSONDict:
     total_catches = sum(row["count"] for key, row in fish.items() if key in base_fish)
     base_shipping = data.shipping_for_version(version)
     shipped_base = {key for key, row in shipped.items() if key in base_shipping and row["count"] > 0}
+    poly_ids = "24 188 190 192 248 250 256 262 264 266 270 272 274 276 278 280 284 300 304 252 254 258 260 268 282 398 400 433".split()
+    mono_ids = poly_ids + "454 591 593 595 597".split()
+    crop_rows = [{"id": key, "name": data.ITEM_NAMES.get(key, key),
+                  "count": shipped.get(key, {}).get("count", 0),
+                  "remaining": max(0, 15 - shipped.get(key, {}).get("count", 0))} for key in poly_ids]
+    best_crop = max(mono_ids, key=lambda key: shipped.get(key, {}).get("count", 0))
     return {
+        "crop_shipping": {
+            "polyculture_completed": sum(row["remaining"] == 0 for row in crop_rows),
+            "polyculture_total": len(poly_ids), "crops": crop_rows,
+            "monoculture_best": {"id": best_crop, "name": data.ITEM_NAMES.get(best_crop, best_crop),
+                                 "count": shipped.get(best_crop, {}).get("count", 0)},
+        },
         "basic_shipped": shipped,
         "fish_caught": fish,
         "artifacts_found": artifacts,
@@ -1009,6 +1021,7 @@ def _parse_location(location: Any, redact: bool) -> JSONDict:
     terrain = child(location, "terrainFeatures")
     terrain_rows: list[JSONDict] = []
     crops: list[JSONDict] = []
+    soil_patches: list[JSONDict] = []
     fruit_trees: list[JSONDict] = []
     trees: list[JSONDict] = []
     for entry in children(terrain, "item"):
@@ -1020,6 +1033,11 @@ def _parse_location(location: Any, redact: bool) -> JSONDict:
         tile = _parse_vector(key_node)
         kind = type_name(actual)
         terrain_rows.append({"type": kind, "tile": tile})
+        if kind in {"HoeDirt", "hoeDirt"}:
+            fertilizer = child_text(actual, "fertilizer")
+            state = child_text(actual, "state")
+            if fertilizer not in (None, "", "0", "(O)0") or state not in (None, "", "0"):
+                soil_patches.append({"tile": tile, "fertilizer": fertilizer or "0", "soil_state": as_int(state)})
         crop = _first_child(actual, ("crop", "Crop"))
         if crop is not None and not as_bool(attribute(crop, "nil")):
             crops.append(_parse_crop(crop, actual, tile))
@@ -1071,6 +1089,8 @@ def _parse_location(location: Any, redact: bool) -> JSONDict:
         "terrain_features_by_type": [{"type": kind, "count": count} for kind, count in sorted(terrain_groups.items())],
         "crop_count": len(crops),
         "crops": crops,
+        "soil_patches": soil_patches,
+        "fertilized_patch_count": sum(bool(row.get("fertilizer") not in ("", "0", "(O)0")) for row in soil_patches),
         "crops_by_harvest": [
             {"id": crop_id, "name": data.ITEM_NAMES.get(crop_id, "未知/模组作物"), "count": count}
             for crop_id, count in sorted(crop_groups.items(), key=lambda item: data.ITEM_NAMES.get(item[0], item[0]))
@@ -1345,7 +1365,25 @@ def _parse_bundles(root: Any, locations_node: Any) -> list[JSONDict]:
 def _parse_world(root: Any, version: str, redact: bool) -> JSONDict:
     locations_node = child(root, "locations")
     location_nodes = children(locations_node, "GameLocation")
-    locations = [_parse_location(node, redact) for node in location_nodes]
+    locations = []
+
+    def visit_location(node: Any, parent: str = "", building: str = "") -> None:
+        row = _parse_location(node, redact)
+        row["parent_location"] = parent
+        row["display_name"] = f"{parent} / {building} / {row['name']}" if parent else row["name"]
+        locations.append(row)
+        for structure in children(child(node, "buildings")):
+            interior = child(structure, "indoors")
+            if interior is None or as_bool(attribute(interior, "nil")):
+                continue
+            if not len(interior):
+                continue
+            label = child_text(structure, "buildingType") or type_name(structure)
+            label += f" [{child_text(structure, 'tileX')}, {child_text(structure, 'tileY')}]"
+            visit_location(interior, row["display_name"], label)
+
+    for node in location_nodes:
+        visit_location(node)
 
     buildings: list[JSONDict] = []
     for location in locations:
@@ -1386,6 +1424,16 @@ def _parse_world(root: Any, version: str, redact: bool) -> JSONDict:
     completed_orders = sorted(set(leaf_values(first_descendant(root, "completedSpecialOrders"), {"string"})))
     world_state_ids = sorted(set(leaf_values(child(root, "worldStateIDs"), {"string"})))
     nut_tracker = sorted(set(leaf_values(child(root, "collectedNutTracker"), {"string"})))
+    limited_nuts = {key: as_int(first_leaf_text(value)) for key, value in dictionary_items(child(root, "limitedNutDrops"))}
+    walnut_sources = []
+    for key, total, name, kind in data.GOLDEN_WALNUT_SOURCES:
+        if kind == "tracker":
+            found = total if key in nut_tracker else 0
+        elif kind == "limited":
+            found = min(total, max(0, limited_nuts.get(key, 0)))
+        else:
+            found = int(as_bool(child_text(root, "goldenCoconutCracked")))
+        walnut_sources.append({"id": key, "name": name, "found": found, "total": total, "remaining": total - found})
     custom_text = {
         "sam_band_name": "<已隐藏>" if redact and child_text(root, "samBandName") else child_text(root, "samBandName"),
         "elliott_book_name": "<已隐藏>" if redact and child_text(root, "elliottBookName") else child_text(root, "elliottBookName"),
@@ -1426,6 +1474,7 @@ def _parse_world(root: Any, version: str, redact: bool) -> JSONDict:
             "found": as_int(child_text(root, "goldenWalnutsFound")),
             "currently_held": as_int(child_text(root, "goldenWalnuts")),
             "tracker_markers": nut_tracker,
+            "sources": walnut_sources,
             "joja_parrot_used": as_bool(child_text(root, "activatedGoldenParrot")),
         },
         "perfection_waivers": as_int(child_text(root, "perfectionWaivers")),

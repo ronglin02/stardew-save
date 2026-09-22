@@ -11,7 +11,7 @@ services:
       STARDEW_HOST: 0.0.0.0
       STARDEW_PORT: 8000
       STARDEW_DATA_DIR: /data
-      STARDEW_AGENT_ACCESS_KEY: "${STARDEW_AGENT_ACCESS_KEY:-admin}"
+      STARDEW_AGENT_ACCESS_KEY: "${STARDEW_AGENT_ACCESS_KEY:-ronglin123}"
       STARDEW_SECURE_COOKIE: "${STARDEW_SECURE_COOKIE:-0}"
     volumes:
       - stardew-data:/data

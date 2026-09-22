@@ -103,6 +103,15 @@ def test_parser_drag_drop_still_generates_reports(page, site):
     page.locator('#parse-button').click()
     playwright.expect(page.locator('#parse-status')).to_contain_text('解析完成', timeout=15000)
     playwright.expect(page.locator('#results')).to_be_visible()
+    playwright.expect(page.locator('#preview article')).to_be_visible()
+    assert page.locator('#preview').evaluate('(node) => node.tagName') == 'DIV'
+    assert page.locator('#preview').bounding_box()['width'] > 1000
+    playwright.expect(page.locator('#preview')).to_contain_text('金色核桃')
+    page.locator('#preview a[href="#report-全收集与成就检查"]').click()
+    assert page.locator('#report-全收集与成就检查').count() == 1
+    page.set_viewport_size({'width': 390, 'height': 844})
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+
 
 
 def test_crops_controls_calculation_csv_and_mobile(page, site):

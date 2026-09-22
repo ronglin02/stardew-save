@@ -946,3 +946,24 @@ table.output th {
 		transition: none !important;
 	}
 }
+
+/* Shared tooltip contrast for enchantments and every prediction tab. */
+[data-tooltip]::before {
+    color: #24382a;
+    background: #fffdf4;
+    border: 1px solid #819478;
+    border-radius: 6px;
+    box-shadow: 0 3px 12px #24382a30;
+    white-space: pre-wrap;
+    width: max-content;
+    max-width: min(360px, 80vw);
+    text-align: left;
+    text-shadow: none;
+}
+[data-tooltip]:hover::before,
+[data-tooltip]:focus::before {
+    color: #24382a;
+    background: #fffdf4;
+    opacity: 1 !important;
+    z-index: 100;
+}

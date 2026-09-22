@@ -8,8 +8,20 @@ import json
 import re
 from typing import Any
 
-from .data import ITEM_NAMES, MONEY_MILESTONES
+from .data import ITEM_NAMES, MONEY_MILESTONES, ACHIEVEMENTS, MUSEUM_ARTIFACTS, MUSEUM_MINERALS, version_tuple
 from .localization import bilingual
+
+
+FERTILIZER_NAMES = {
+    "368": "基础肥料", "369": "高级肥料", "370": "基础保湿土壤", "371": "高级保湿土壤",
+    "465": "生长激素", "466": "高级生长激素", "918": "顶级肥料",
+    "919": "顶级生长激素", "920": "顶级保湿土壤",
+}
+
+
+def _fertilizer_name(value: Any) -> str:
+    key = str(value).removeprefix("(O)")
+    return FERTILIZER_NAMES.get(key, f"未知/模组肥料（{value}）")
 
 
 def _cell(value: Any) -> str:
@@ -198,7 +210,7 @@ class MarkdownReport:
         self.bullets([
             "[当前状态](#当前状态)", "[完美度估算](#完美度估算)", "[里程碑与系统进度](#里程碑与系统进度)",
             "[玩家规划信息](#玩家规划信息)", "[收集与配方目标](#收集与配方目标)",
-            "[农场运营与库存](#农场运营与库存)", "[特别订单](#特别订单)",
+            "[全收集与成就检查](#全收集与成就检查)", "[农场运营与库存](#农场运营与库存)", "[特别订单](#特别订单)",
         ])
         self.heading(2, "当前状态")
         status_rows: list[list[Any]] = [
@@ -219,11 +231,12 @@ class MarkdownReport:
         self._progress()
         self._planning_players()
         self._planning_collections()
+        self._planning_completion()
         self._planning_farm()
         self._planning_orders()
         self.heading(2, "使用边界")
         self.bullets([
-            "已省略邮件、事件、原始统计、游戏设置、世界状态 ID、NPC 名册、装饰物和非农场地点的逐格坐标。",
+            "已省略邮件、事件、原始统计、游戏设置、世界状态 ID、NPC 名册、装饰物的逐格坐标。",
             "如需程序级完整数据，请导出 `.json`；如需日程规划，直接把本报告作为上下文即可。",
         ])
         return "\n".join(self.lines).rstrip() + "\n"
@@ -320,6 +333,108 @@ class MarkdownReport:
             ])
         self.table(["房间", "收集包", "进度", "待补物品"], rows)
 
+    def _planning_completion(self) -> None:
+        self.heading(2, "全收集与成就检查")
+        world = self.doc["world"]
+        walnuts = world["golden_walnuts"]
+        self.heading(3, "金色核桃")
+        self.table(["累计收集", "还差", "当前持有", "使用金色鹦鹉"], [[
+            f"{walnuts['found']}/130", max(0, 130 - walnuts["found"]),
+            walnuts["currently_held"], walnuts["joja_parrot_used"],
+        ]])
+        self.line("累计收集用于完美度；花费核桃不会降低此进度。")
+        self.line()
+        self.table(["尚未收齐的核桃来源", "已收集", "总数", "还差"], [
+            [row["name"], row["found"], row["total"], row["remaining"]]
+            for row in walnuts["sources"] if row["remaining"]
+        ])
+        if sum(row["found"] for row in walnuts["sources"]) != walnuts["found"]:
+            self.line("核桃来源标记合计与累计计数不一致；完美度使用游戏累计计数，来源清单供逐项核对。")
+            self.line()
+        self.heading(3, "博物馆待捐赠")
+        self.bullets([str(_bi(row["name"])) for row in world["museum"]["missing"]] or ["已全部捐赠"])
+        for player in self.doc["players"]:
+            self.heading(3, player["identity"]["name"] + "：收集检查")
+            notes, powers = player["notes"], player["powers"]
+            self.table(["项目", "进度", "尚缺内容"], [
+                ["秘密纸条", f"{len(notes['secret_seen'])}/{notes['secret_total']}", "、".join(map(str, notes["secret_missing"])) or "无"],
+                ["日记残页", f"{len(notes['journal_seen'])}/{notes['journal_total']}", "、".join(str(n - 1000) for n in notes["journal_missing"]) or "无"],
+                ["能力书", f"{len(powers['books_read'])}/{powers['books_total']}", "、".join(str(_bi(n)) for n in powers["books_missing"]) or "无"],
+            ])
+            self.table(["特殊物品 / 能力", "已获得"], [[label, powers[key]] for key, label in (
+                ("has_magnifying_glass", "放大镜"), ("has_rusty_key", "生锈钥匙"), ("has_skull_key", "头骨钥匙"),
+                ("has_club_card", "会员卡"), ("has_dark_talisman", "黑暗护身符"),
+                ("has_magic_ink", "魔法墨水"), ("has_special_charm", "特殊魅力"),
+            )])
+            self.heading(4, "配方、钓鱼与基础出货缺口")
+            recipes, collections = player["recipes"], player["collections"]
+            self.table(["目标", "缺少内容"], [
+                ["尚未学会的菜谱", "、".join(str(_bi(n)) for n in recipes["cooking"]["missing_known"]) or "无"],
+                ["尚未烹饪", "、".join(str(_bi(n)) for n in recipes["cooking"]["missing_cooked"]) or "无"],
+                ["尚未学会的制造配方", "、".join(str(_bi(n)) for n in recipes["crafting"]["missing_known"]) or "无"],
+                ["尚未制造", "、".join(str(_bi(n)) for n in recipes["crafting"]["missing_crafted"]) or "无"],
+                ["尚未钓获", "、".join(str(_bi(n["name"])) for n in collections["fishing_summary"]["missing"]) or "无"],
+                ["尚未出货的基本物品", "、".join(str(_bi(n["name"])) for n in collections["shipping_summary"]["missing"]) or "无"],
+            ])
+            self._planning_note_rewards(player)
+            if version_tuple(self.doc["save"]["game_version"]) >= (1, 6, 0):
+                varieties = sum(row["count"] > 0 for row in player["collections"]["fish_caught"].values())
+                self.line(f"浮标样式：{min(39, 1 + varieties // 2)}/39；还需捕获 {max(0, 76 - varieties)} 种不同的钓获物。含鱼王二代等，不等同于完美度鱼类目录。")
+                self.line()
+            self.heading(4, "农作物运送")
+            crops = player["collections"]["crop_shipping"]
+            best = crops["monoculture_best"]
+            self.line(f"混合栽培：{crops['polyculture_completed']}/{crops['polyculture_total']} 种达到 15 份；"
+                      f"单一栽培：最多出货 {_bi(best['name'])} {best['count']} 份，还差 {max(0, 300 - best['count'])} 份达到 300。")
+            self.line()
+            self.table(["尚未达标的农作物", "已出货", "还需出货"], [
+                [_bi(row["name"]), row["count"], row["remaining"]] for row in crops["crops"] if row["remaining"]
+            ])
+            for key, catalog, label in (("artifacts_found", MUSEUM_ARTIFACTS, "古物发现"), ("minerals_found", MUSEUM_MINERALS, "矿物发现")):
+                found = {key for key, row in player["collections"][key].items() if row["count"] > 0}
+                self.heading(4, label)
+                self.line(f"{len(found & catalog.keys())}/{len(catalog)}；缺少：" + ("、".join(str(_bi(name)) for key, name in catalog.items() if key not in found) or "无"))
+                self.line()
+            self.heading(4, "收入与任务里程碑")
+            earned_money = player["vitals"]["total_money_earned"]
+            quests = player["stats"].get("questsCompleted", player["stats"].get("QuestsCompleted", 0))
+            self.table(["目标", "当前", "还差"], [
+                *[[_bi(name), f"{earned_money:,}/{target:,}g", max(0, target - earned_money)] for target, name in MONEY_MILESTONES],
+                ["听差：10 个需要帮助任务", quests, max(0, 10 - quests)],
+                ["帮了大忙：40 个需要帮助任务", quests, max(0, 40 - quests)],
+            ])
+            self.line("农场孩子：" + ("、".join(row["name"] for row in world["children"]) or "无") + "；浪漫满屋要求该玩家结婚并养育两个孩子（多人存档请按家庭核对）。")
+            self.line()
+            self.heading(4, "成就记录与街机")
+            earned = {row["id"] for row in player["achievements"]}
+            catalog = {key: name for key, name in ACHIEVEMENTS.items()
+                       if key < 35 or version_tuple(self.doc["save"]["game_version"]) >= (1, 6, 0)}
+            self.line(f"存档成就记录：{len(earned & catalog.keys())}/{len(catalog)}。未记录不等于当前条件未达成；平台成就以平台为准。")
+            self.line()
+            self.bullets([str(_bi(name)) + "：未记录" for key, name in catalog.items() if key not in earned] or ["存档内成就均已记录"])
+            arcade = player["arcade"]
+            self.table(["街机", "通关", "当前关卡"], [
+                ["草原之王", arcade["prairie_king_beaten"], arcade["jotpk_stage"] or "无存档"],
+                ["祝尼魔矿车", arcade["junimo_kart_beaten"], "—"],
+            ])
+
+    def _planning_note_rewards(self, player: dict[str, Any]) -> None:
+        self.heading(4, "纸条与日记奖励（与阅读进度分别统计）")
+        mail, events = set(player["mail_received"]), set(player["events_seen"])
+        flags = {13: ("junimoPlush", "祝尼魔毛绒玩具"), 15: ("gotPearl", "美人鱼珍珠"),
+                 16: ("SecretNote16_done", "铁路宝藏"), 17: ("SecretNote17_done", "河边宝藏"),
+                 18: ("SecretNote18_done", "沙漠宝藏"), 19: ("SecretNote19_done", "刘易斯雕像"),
+                 20: ("SecretNote20_done", "特殊魅力"), 21: ("secretNote21_done", "灌木秘密"),
+                 22: ("TH_Tunnel", "神秘的齐先生任务已开启"), 25: ("carolinesNecklace", "华丽的项链")}
+        rows = [[f"秘密纸条 #{n}", label, "已记录" if flag in mail else "未记录"]
+                for n, (flag, label) in flags.items() if n <= player["notes"]["secret_total"]]
+        rows.append(["秘密纸条 #23", "熊的知识", "已记录" if "2120303" in events else "未记录"])
+        rows.append(["秘密纸条 #14", "石祝尼魔", "需核对实物（无永久领取标记）" if "JojaMember" not in mail else "Joja 路线不适用"])
+        for n, flag in ((4, "Island_W_BuriedTreasure"), (6, "Island_W_BuriedTreasure2"), (10, "Island_N_BuriedTreasure")):
+            rows.append([f"日记残页 #{n}", "埋藏宝藏", "已记录" if flag in mail else "未记录"])
+        rows.append(["日记残页 #9", "美人鱼解谜", "已记录" if "Mermaid" in self.doc["world"]["golden_walnuts"]["tracker_markers"] else "未记录"])
+        self.table(["来源", "奖励 / 目标", "领取状态"], rows)
+
     def _planning_bundle_item(self, item: dict[str, Any]) -> str:
         if item.get("id") == "-1":
             return f"{item.get('amount', 0):,}g"
@@ -343,10 +458,7 @@ class MarkdownReport:
             for row in unique_animals
         ])
 
-        relevant_locations = [
-            row for row in world["locations"]
-            if row["name"] in {"Farm", "FarmHouse", "FarmCave", "Greenhouse", "IslandWest", "IslandFarmHouse"}
-        ]
+        relevant_locations = world["locations"]
         self.heading(3, "作物、果树与生产机器")
         crop_rows: list[list[Any]] = []
         machine_rows: list[list[Any]] = []
@@ -355,14 +467,14 @@ class MarkdownReport:
             for crop in location.get("crops", []):
                 grouped_crops.setdefault(crop["harvest_name"], []).append(crop)
             crop_rows.extend([
-                [_bi(location["name"]), _bi(name), len(rows), sum(bool(row.get("fully_grown")) for row in rows), sum(bool(row.get("dead")) for row in rows)]
+                [_bi(location.get("display_name", location["name"])), _bi(name), len(rows), sum(bool(row.get("fully_grown")) for row in rows), sum(bool(row.get("dead")) for row in rows)]
                 for name, rows in sorted(grouped_crops.items())
             ])
             grouped_machines = Counter(_item_name(row) for row in location.get("machines", []))
             for name, count in sorted(grouped_machines.items(), key=lambda row: str(row[0])):
                 machines = [row for row in location.get("machines", []) if _item_name(row) == name]
                 machine_rows.append([
-                    _bi(location["name"]), name, count,
+                    _bi(location.get("display_name", location["name"])), name, count,
                     sum(bool(row.get("ready_for_harvest")) for row in machines),
                     sum(bool(row.get("held_object")) and not row.get("ready_for_harvest") for row in machines),
                 ])
@@ -372,21 +484,37 @@ class MarkdownReport:
         self.heading(3, "当前作物状态")
         self.table(["地点", "作物", "数量", "生长状态", "土壤 / 肥料", "种植区域"], self._planning_crop_rows(relevant_locations))
 
+        self.heading(3, "已施肥耕地")
+        fertilized_rows: list[list[Any]] = []
+        for location in relevant_locations:
+            patches = [row for row in location.get("soil_patches", [])
+                       if row.get("fertilizer") not in (None, "", "0", "(O)0")]
+            if not patches:
+                continue
+            crop_tiles = {tuple(row["tile"]): row["harvest_name"] for row in location.get("crops", [])}
+            grouped: dict[tuple[str, str], list[dict[str, Any]]] = {}
+            for patch in patches:
+                key = (str(patch.get("fertilizer")), crop_tiles.get(tuple(patch["tile"]), "空耕地"))
+                grouped.setdefault(key, []).append(patch)
+            for (fertilizer, crop), rows in sorted(grouped.items()):
+                fertilized_rows.append([
+                    _bi(location.get("display_name", location["name"])), _fertilizer_name(fertilizer),
+                    _bi(crop), len(rows), "、".join(str(row["tile"]) for row in rows),
+                ])
+        self.table(["地点", "肥料", "种植情况", "格数", "坐标"], fertilized_rows or [["—", "未发现已记录的肥料", "—", 0, "—"]])
+
         self.heading(3, "设备放置情况")
         self.line("含生产机器、洒水器、避雷针、乌鸦稻草人和采集器；箱子位置与内容见下一节。坐标为游戏地图格坐标。")
         self.line()
-        equipment_locations = [
-            row for row in world["locations"]
-            if row["name"] in {"Farm", "FarmHouse", "FarmCave", "Greenhouse", "IslandWest", "IslandFarmHouse", "BusStop", "Cellar"}
-        ]
+        equipment_locations = world["locations"]
         self.table(["地点", "设备", "数量", "坐标", "状态"], self._planning_equipment_rows(equipment_locations))
 
-        self.heading(3, "农场箱子与库存")
+        self.heading(3, "各地点箱子与库存")
         chest_rows: list[list[Any]] = []
         for location in relevant_locations:
             for chest in location.get("chests", []):
                 chest_rows.append([
-                    _bi(location["name"]), chest.get("tile", ""), chest["item_count"], self._planning_chest_contents(chest["items"]),
+                    _bi(location.get("display_name", location["name"])), chest.get("tile", ""), chest["item_count"], self._planning_chest_contents(chest["items"]),
                 ])
         self.table(["地点", "坐标", "物品种类", "内容（已合并同类堆叠）"], chest_rows)
 
@@ -397,7 +525,7 @@ class MarkdownReport:
         for location in locations:
             for crop in location.get("crops", []):
                 key = (
-                    location["name"], crop.get("harvest_name", ""), crop.get("current_phase"),
+                    location.get("display_name", location["name"]), crop.get("harvest_name", ""), crop.get("current_phase"),
                     crop.get("day_of_current_phase"), crop.get("fully_grown", False),
                     crop.get("dead", False), crop.get("soil_state"), crop.get("fertilizer", ""),
                     tuple(crop.get("phase_days", [])),
@@ -437,7 +565,7 @@ class MarkdownReport:
     def _planning_soil_status(soil_state: Any, fertilizer: Any) -> str:
         parts = [f"土壤状态 {soil_state}" if soil_state not in (None, "") else "土壤状态未记录"]
         if fertilizer not in (None, "", "0", "(O)0"):
-            parts.append(f"肥料 {fertilizer}")
+            parts.append(_fertilizer_name(fertilizer))
         return "；".join(parts)
 
     @staticmethod
@@ -462,7 +590,7 @@ class MarkdownReport:
                     continue
                 if not item.get("big_craftable") and item.get("name") not in sprinkler_names:
                     continue
-                groups.setdefault((location["name"], item.get("name", "")), []).append(item)
+                groups.setdefault((location.get("display_name", location["name"]), item.get("name", "")), []).append(item)
 
         rows: list[list[Any]] = []
         for (location, name), items in sorted(groups.items(), key=lambda row: (str(row[0][0]), str(row[0][1]))):
